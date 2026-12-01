@@ -1,0 +1,35 @@
+# Local planning & study case reference (not pushed to remote)
+tickets
+study_case.md
+
+# Binaries & build artifacts
+bin/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.out
+server
+
+# Go test & coverage outputs
+*.test
+coverage.out
+coverage.html
+
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# Local uploaded documents (keep directory placeholder)
+storage/uploads/*
+!storage/uploads/.gitkeep
+
+# IDE & OS files
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
