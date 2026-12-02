@@ -11,14 +11,14 @@ import (
 // CreateTransactionRequest defines the JSON payload for POST /api/v1/transactions.
 // Monetary fields accept both JSON strings ("150000.00") and JSON numbers (150000) without float rounding loss.
 type CreateTransactionRequest struct {
-	CustomerID        uint64           `json:"customer_id"`
-	TenorMonths       uint8            `json:"tenor_months" binding:"required,oneof=1 2 3 6"`
-	Channel           domain.Channel   `json:"channel" binding:"required,oneof=WEB ECOMMERCE DEALER"`
-	OTR               *decimal.Decimal `json:"otr" binding:"required"`
-	AdminFee          *decimal.Decimal `json:"admin_fee" binding:"required"`
-	InstallmentAmount *decimal.Decimal `json:"installment_amount" binding:"required"`
-	InterestAmount    *decimal.Decimal `json:"interest_amount" binding:"required"`
-	AssetName         string           `json:"asset_name" binding:"required,max=255"`
+	CustomerID        uint64           `json:"customer_id" example:"1"`
+	TenorMonths       uint8            `json:"tenor_months" binding:"required,oneof=1 2 3 6" example:"2"`
+	Channel           domain.Channel   `json:"channel" binding:"required,oneof=WEB ECOMMERCE DEALER" example:"ECOMMERCE"`
+	OTR               *decimal.Decimal `json:"otr" binding:"required" swaggertype:"string" example:"150000.00"`
+	AdminFee          *decimal.Decimal `json:"admin_fee" binding:"required" swaggertype:"string" example:"15000.00"`
+	InstallmentAmount *decimal.Decimal `json:"installment_amount" binding:"required" swaggertype:"string" example:"85000.00"`
+	InterestAmount    *decimal.Decimal `json:"interest_amount" binding:"required" swaggertype:"string" example:"5000.00"`
+	AssetName         string           `json:"asset_name" binding:"required,max=255" example:"Kulkas 2 Pintu"`
 }
 
 // TransactionResponse represents a serialized financing contract returned by HTTP endpoints.

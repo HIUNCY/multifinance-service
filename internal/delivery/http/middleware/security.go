@@ -9,13 +9,28 @@ import (
 	"github.com/hiuncy/multifinance-service/internal/delivery/http/dto"
 )
 
+const (
+	strictCSP  = "default-src 'none'; frame-ancestors 'none'"
+	swaggerCSP = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'"
+)
+
+func isSwaggerPath(path string) bool {
+	return path == "/swagger" || strings.HasPrefix(path, "/swagger/")
+}
+
 // SecurityHeaders applies hardened HTTP response headers (OWASP A05).
+// All API endpoints enforce a strict default-src 'none' CSP; only /swagger/*
+// receives the minimal scoped CSP required for Swagger UI rendering.
 func SecurityHeaders(isProduction bool) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		h := c.Writer.Header()
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("X-Frame-Options", "DENY")
-		h.Set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
+		if isSwaggerPath(c.Request.URL.Path) {
+			h.Set("Content-Security-Policy", swaggerCSP)
+		} else {
+			h.Set("Content-Security-Policy", strictCSP)
+		}
 		h.Set("Referrer-Policy", "no-referrer")
 		h.Set("Permissions-Policy", "geolocation=(), microphone=(), camera=()")
 		h.Set("Cache-Control", "no-store")

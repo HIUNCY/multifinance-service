@@ -44,11 +44,11 @@ func ToCustomerProfileResponse(c *domain.Customer) CustomerProfileResponse {
 
 // UpdateCustomerRequest defines the JSON payload for PUT /api/v1/customers/:id.
 type UpdateCustomerRequest struct {
-	FullName       string  `json:"full_name" binding:"required,max=255"`
-	LegalName      string  `json:"legal_name" binding:"required,max=255"`
-	BirthPlace     string  `json:"birth_place" binding:"required,max=150"`
-	BirthDate      string  `json:"birth_date" binding:"required"`
-	Salary         string  `json:"salary" binding:"required"`
+	FullName       string  `json:"full_name" binding:"required,max=255" example:"Budi Santoso"`
+	LegalName      string  `json:"legal_name" binding:"required,max=255" example:"BUDI SANTOSO"`
+	BirthPlace     string  `json:"birth_place" binding:"required,max=150" example:"Jakarta"`
+	BirthDate      string  `json:"birth_date" binding:"required" example:"1992-05-14"`
+	Salary         string  `json:"salary" binding:"required" example:"8500000.00"`
 	KTPPhotoURL    *string `json:"ktp_photo_url,omitempty" binding:"omitempty,max=512"`
 	SelfiePhotoURL *string `json:"selfie_photo_url,omitempty" binding:"omitempty,max=512"`
 }
@@ -62,8 +62,8 @@ type UploadDocumentResponse struct {
 
 // TenorLimitItemRequest defines one tenor ceiling item in PUT /api/v1/customers/:id/limits.
 type TenorLimitItemRequest struct {
-	TenorMonths uint8  `json:"tenor_months" binding:"required,oneof=1 2 3 6"`
-	LimitAmount string `json:"limit_amount" binding:"required"`
+	TenorMonths uint8  `json:"tenor_months" binding:"required,oneof=1 2 3 6" example:"2"`
+	LimitAmount string `json:"limit_amount" binding:"required" example:"250000.00"`
 }
 
 // SetCustomerLimitsRequest defines the JSON payload for PUT /api/v1/customers/:id/limits.

@@ -3,6 +3,20 @@
 All notable changes to **PT XYZ Multifinance Service** are documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/) and follows **Git Flow** (`master`, `develop`, `feature/*`, `release/*`).
 
+## [v1.2.0] - 2026-12-02
+
+### Added
+- **Interactive Swagger UI & OpenAPI Specification:**
+  - Pinned `github.com/swaggo/swag/cmd/swag` (`v1.16.6`) via Go `tool` directive in `go.mod`, wired `gin-swagger` + `swaggo/files`, and added `make swagger` target generating `docs/swagger/{docs.go,swagger.json,swagger.yaml}` cleanly with zero warnings.
+  - Added OpenAPI general API metadata, `BearerAuth` JWT security scheme, concrete typed envelope DTOs (`internal/delivery/http/dto/swagger_dto.go`), `swaggertype:"string"` decimal examples, and full Swagger annotations for all 14 REST endpoints (Health, Auth, Customers & Limits including multipart KTP/Selfie upload, Transactions, and Installments with `Idempotency-Key` headers).
+  - Wired `GET /swagger` (`302` redirect) and `GET /swagger/*any` conditionally behind `SWAGGER_ENABLED` (`true` by default outside production; `false` by default when `APP_ENV=production` per OWASP A05).
+  - Updated `middleware.SecurityHeaders` to scope a Swagger-compatible CSP strictly to `/swagger` and `/swagger/*` while preserving `default-src 'none'; frame-ancestors 'none'` across all API routes.
+  - Added router & config unit tests verifying Swagger enable/disable behavior (`200` vs `404`), 14-operation OpenAPI JSON integrity, and strict API CSP isolation.
+
+### Changed
+- Updated `Dockerfile` and `.dockerignore` to include `docs/swagger` in Docker image builds; upgraded GitHub Actions workflow steps to Node.js 24 native major versions (`actions/checkout@v7`, `actions/setup-go@v7`, `docker/setup-buildx-action@v4`, `docker/build-push-action@v7`).
+- Updated `README.md`, `docs/api.md`, `docs/architecture.md`, `.env.example`, and `docker-compose.yml` with Swagger UI & `SWAGGER_ENABLED` documentation.
+
 ## [v1.1.0] - 2026-12-02
 
 ### Added

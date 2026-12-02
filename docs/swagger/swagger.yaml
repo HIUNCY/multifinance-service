@@ -1,0 +1,1148 @@
+basePath: /
+definitions:
+  domain.Channel:
+    enum:
+    - WEB
+    - ECOMMERCE
+    - DEALER
+    type: string
+    x-enum-varnames:
+    - ChannelWeb
+    - ChannelEcommerce
+    - ChannelDealer
+  domain.ContractStatus:
+    enum:
+    - ACTIVE
+    - PAID_OFF
+    type: string
+    x-enum-varnames:
+    - ContractStatusActive
+    - ContractStatusPaidOff
+  domain.DocumentType:
+    enum:
+    - ktp
+    - selfie
+    type: string
+    x-enum-varnames:
+    - DocumentTypeKTP
+    - DocumentTypeSelfie
+  domain.Role:
+    enum:
+    - CUSTOMER
+    - PARTNER
+    - ADMIN
+    type: string
+    x-enum-varnames:
+    - RoleCustomer
+    - RolePartner
+    - RoleAdmin
+  dto.CreateTransactionRequest:
+    properties:
+      admin_fee:
+        example: "15000.00"
+        type: string
+      asset_name:
+        example: Kulkas 2 Pintu
+        maxLength: 255
+        type: string
+      channel:
+        allOf:
+        - $ref: '#/definitions/domain.Channel'
+        enum:
+        - WEB
+        - ECOMMERCE
+        - DEALER
+        example: ECOMMERCE
+      customer_id:
+        example: 1
+        type: integer
+      installment_amount:
+        example: "85000.00"
+        type: string
+      interest_amount:
+        example: "5000.00"
+        type: string
+      otr:
+        example: "150000.00"
+        type: string
+      tenor_months:
+        enum:
+        - 1
+        - 2
+        - 3
+        - 6
+        example: 2
+        type: integer
+    required:
+    - admin_fee
+    - asset_name
+    - channel
+    - installment_amount
+    - interest_amount
+    - otr
+    - tenor_months
+    type: object
+  dto.CustomerLimitsResponse:
+    properties:
+      customer_id:
+        type: integer
+      tenors:
+        items:
+          $ref: '#/definitions/dto.TenorLimitResponse'
+        type: array
+      total_used_limit:
+        type: string
+    type: object
+  dto.CustomerProfileResponse:
+    properties:
+      birth_date:
+        type: string
+      birth_place:
+        type: string
+      created_at:
+        type: string
+      full_name:
+        type: string
+      id:
+        type: integer
+      ktp_photo_url:
+        type: string
+      legal_name:
+        type: string
+      nik:
+        type: string
+      salary:
+        type: string
+      selfie_photo_url:
+        type: string
+      total_used_limit:
+        type: string
+      updated_at:
+        type: string
+      user_id:
+        type: integer
+    type: object
+  dto.InstallmentPaymentResponse:
+    properties:
+      created_by_user_id:
+        type: integer
+      id:
+        type: integer
+      idempotency_key:
+        type: string
+      installment_number:
+        type: integer
+      interest_paid:
+        type: string
+      paid_at:
+        type: string
+      principal_paid:
+        type: string
+      transaction_id:
+        type: integer
+    type: object
+  dto.InstallmentSummaryResponse:
+    properties:
+      contract_number:
+        type: string
+      customer_id:
+        type: integer
+      otr:
+        type: string
+      paid_installments:
+        type: integer
+      payments:
+        items:
+          $ref: '#/definitions/dto.InstallmentPaymentResponse'
+        type: array
+      remaining_installments:
+        type: integer
+      remaining_principal:
+        type: string
+      status:
+        $ref: '#/definitions/domain.ContractStatus'
+      tenor_months:
+        type: integer
+      total_principal_paid:
+        type: string
+    type: object
+  dto.LoginRequest:
+    properties:
+      email:
+        example: budi@example.com
+        type: string
+      password:
+        example: Budi@123456
+        type: string
+    required:
+    - email
+    - password
+    type: object
+  dto.LoginResponse:
+    properties:
+      access_token:
+        type: string
+      customer_id:
+        type: integer
+      expires_in:
+        type: integer
+      role:
+        $ref: '#/definitions/domain.Role'
+      token_type:
+        type: string
+      user_id:
+        type: integer
+    type: object
+  dto.PaginationMeta:
+    properties:
+      page:
+        type: integer
+      page_size:
+        type: integer
+      total_items:
+        type: integer
+      total_pages:
+        type: integer
+    type: object
+  dto.PayInstallmentRequest:
+    properties:
+      installment_number:
+        example: 1
+        maximum: 6
+        minimum: 1
+        type: integer
+      interest_paid:
+        example: "2500.00"
+        type: string
+      principal_paid:
+        example: "75000.00"
+        type: string
+    required:
+    - installment_number
+    - interest_paid
+    - principal_paid
+    type: object
+  dto.PayInstallmentResponse:
+    properties:
+      contract_number:
+        type: string
+      contract_status:
+        $ref: '#/definitions/domain.ContractStatus'
+      payment:
+        $ref: '#/definitions/dto.InstallmentPaymentResponse'
+      remaining_installments:
+        type: integer
+      remaining_principal:
+        type: string
+    type: object
+  dto.RegisterRequest:
+    properties:
+      birth_date:
+        example: "1995-08-17"
+        type: string
+      birth_place:
+        example: Surabaya
+        maxLength: 150
+        type: string
+      email:
+        example: siti@example.com
+        maxLength: 255
+        type: string
+      full_name:
+        example: Siti
+        maxLength: 255
+        type: string
+      ktp_photo_url:
+        maxLength: 512
+        type: string
+      legal_name:
+        example: SITI AMINAH
+        maxLength: 255
+        type: string
+      nik:
+        example: "3171011405950099"
+        type: string
+      password:
+        example: StrongPassword123!
+        maxLength: 72
+        minLength: 8
+        type: string
+      salary:
+        example: "9500000.00"
+        type: string
+      selfie_photo_url:
+        maxLength: 512
+        type: string
+    required:
+    - birth_date
+    - birth_place
+    - email
+    - full_name
+    - legal_name
+    - nik
+    - password
+    - salary
+    type: object
+  dto.RegisterResponse:
+    properties:
+      customer_id:
+        type: integer
+      email:
+        type: string
+      full_name:
+        type: string
+      role:
+        $ref: '#/definitions/domain.Role'
+      user_id:
+        type: integer
+    type: object
+  dto.SetCustomerLimitsRequest:
+    properties:
+      limits:
+        items:
+          $ref: '#/definitions/dto.TenorLimitItemRequest'
+        maxItems: 4
+        minItems: 1
+        type: array
+    required:
+    - limits
+    type: object
+  dto.SwaggerCustomerLimitsEnvelope:
+    properties:
+      data:
+        $ref: '#/definitions/dto.CustomerLimitsResponse'
+      message:
+        example: customer limits retrieved
+        type: string
+      success:
+        example: true
+        type: boolean
+    type: object
+  dto.SwaggerCustomerProfileEnvelope:
+    properties:
+      data:
+        $ref: '#/definitions/dto.CustomerProfileResponse'
+      message:
+        example: customer profile retrieved
+        type: string
+      success:
+        example: true
+        type: boolean
+    type: object
+  dto.SwaggerErrorResponse:
+    properties:
+      message:
+        example: invalid request payload
+        type: string
+      success:
+        example: false
+        type: boolean
+    type: object
+  dto.SwaggerInstallmentSummaryEnvelope:
+    properties:
+      data:
+        $ref: '#/definitions/dto.InstallmentSummaryResponse'
+      message:
+        example: installment summary retrieved
+        type: string
+      success:
+        example: true
+        type: boolean
+    type: object
+  dto.SwaggerLivenessResponse:
+    properties:
+      service:
+        example: multifinance-service
+        type: string
+      status:
+        example: ok
+        type: string
+    type: object
+  dto.SwaggerLoginEnvelope:
+    properties:
+      data:
+        $ref: '#/definitions/dto.LoginResponse'
+      message:
+        example: login successful
+        type: string
+      success:
+        example: true
+        type: boolean
+    type: object
+  dto.SwaggerPayInstallmentEnvelope:
+    properties:
+      data:
+        $ref: '#/definitions/dto.PayInstallmentResponse'
+      message:
+        example: installment payment recorded successfully
+        type: string
+      success:
+        example: true
+        type: boolean
+    type: object
+  dto.SwaggerReadinessChecks:
+    properties:
+      mysql:
+        example: up
+        type: string
+    type: object
+  dto.SwaggerReadinessResponse:
+    properties:
+      checks:
+        $ref: '#/definitions/dto.SwaggerReadinessChecks'
+      status:
+        example: ready
+        type: string
+    type: object
+  dto.SwaggerRegisterEnvelope:
+    properties:
+      data:
+        $ref: '#/definitions/dto.RegisterResponse'
+      message:
+        example: registration successful
+        type: string
+      success:
+        example: true
+        type: boolean
+    type: object
+  dto.SwaggerTransactionEnvelope:
+    properties:
+      data:
+        $ref: '#/definitions/dto.TransactionResponse'
+      message:
+        example: transaction created successfully
+        type: string
+      success:
+        example: true
+        type: boolean
+    type: object
+  dto.SwaggerTransactionListEnvelope:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/dto.TransactionResponse'
+        type: array
+      message:
+        example: transactions retrieved
+        type: string
+      meta:
+        $ref: '#/definitions/dto.PaginationMeta'
+      success:
+        example: true
+        type: boolean
+    type: object
+  dto.SwaggerUploadDocumentEnvelope:
+    properties:
+      data:
+        $ref: '#/definitions/dto.UploadDocumentResponse'
+      message:
+        example: document uploaded successfully
+        type: string
+      success:
+        example: true
+        type: boolean
+    type: object
+  dto.TenorLimitItemRequest:
+    properties:
+      limit_amount:
+        example: "250000.00"
+        type: string
+      tenor_months:
+        enum:
+        - 1
+        - 2
+        - 3
+        - 6
+        example: 2
+        type: integer
+    required:
+    - limit_amount
+    - tenor_months
+    type: object
+  dto.TenorLimitResponse:
+    properties:
+      available_limit:
+        type: string
+      limit_amount:
+        type: string
+      tenor_months:
+        type: integer
+    type: object
+  dto.TransactionResponse:
+    properties:
+      admin_fee:
+        type: string
+      asset_name:
+        type: string
+      channel:
+        $ref: '#/definitions/domain.Channel'
+      contract_number:
+        type: string
+      created_at:
+        type: string
+      created_by_user_id:
+        type: integer
+      customer_id:
+        type: integer
+      id:
+        type: integer
+      idempotency_key:
+        type: string
+      installment_amount:
+        type: string
+      interest_amount:
+        type: string
+      otr:
+        type: string
+      tenor_months:
+        type: integer
+    type: object
+  dto.UpdateCustomerRequest:
+    properties:
+      birth_date:
+        example: "1992-05-14"
+        type: string
+      birth_place:
+        example: Jakarta
+        maxLength: 150
+        type: string
+      full_name:
+        example: Budi Santoso
+        maxLength: 255
+        type: string
+      ktp_photo_url:
+        maxLength: 512
+        type: string
+      legal_name:
+        example: BUDI SANTOSO
+        maxLength: 255
+        type: string
+      salary:
+        example: "8500000.00"
+        type: string
+      selfie_photo_url:
+        maxLength: 512
+        type: string
+    required:
+    - birth_date
+    - birth_place
+    - full_name
+    - legal_name
+    - salary
+    type: object
+  dto.UploadDocumentResponse:
+    properties:
+      customer_id:
+        type: integer
+      type:
+        $ref: '#/definitions/domain.DocumentType'
+      url:
+        type: string
+    type: object
+info:
+  contact: {}
+  description: |-
+    Backend REST API untuk sistem pembiayaan konsumen PT XYZ Multifinance (White Goods, Motor, Mobil).
+    Mendukung limit kredit lintas tenor (`available(t) = max(0, limit(t) - total_used_limit)`), pemotongan OTR-only, pembayaran cicilan sekuensial dengan pemulihan limit pro-rata atomik, locking ACID (`SELECT ... FOR UPDATE`), `Idempotency-Key`, RBAC multi-role (`CUSTOMER`, `PARTNER`, `ADMIN`), dan kontrol keamanan OWASP Top 10.
+
+    **Akun Demo Seed (`sql/schema_and_seed.sql`):**
+    - `CUSTOMER` (Budi, id=1): `budi@example.com` / `Budi@123456`
+    - `CUSTOMER` (Annisa, id=2): `annisa@example.com` / `Annisa@123456`
+    - `PARTNER`: `partner.dealer@xyzmultifinance.co.id` / `Partner@123456`
+    - `ADMIN`: `admin@xyzmultifinance.co.id` / `Admin@123456`
+  title: PT XYZ Multifinance Service API
+  version: 1.2.0
+paths:
+  /api/v1/auth/login:
+    post:
+      consumes:
+      - application/json
+      description: Mengautentikasi akun (`CUSTOMER`, `PARTNER`, atau `ADMIN`) dan
+        mengembalikan token JWT HS256. Gunakan token pada tombol **Authorize** dengan
+        format `Bearer <access_token>`.
+      parameters:
+      - description: Kredensial login
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.LoginRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.SwaggerLoginEnvelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/dto.SwaggerErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/dto.SwaggerErrorResponse'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/dto.SwaggerErrorResponse'
+      summary: Login & dapatkan JWT Bearer token
+      tags:
+      - Auth
+  /api/v1/auth/register:
+    post:
+      consumes:
+      - application/json
+      description: Membuat akun `users` (role `CUSTOMER`, bcrypt cost 12) dan profil
+        `customers` (NIK terenkripsi AES-256-GCM + HMAC blind index) secara atomik
+        dalam satu transaksi ACID.
+      parameters:
+      - description: Payload registrasi konsumen
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.RegisterRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/dto.SwaggerRegisterEnvelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/dto.SwaggerErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/dto.SwaggerErrorResponse'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/dto.SwaggerErrorResponse'
+      summary: Registrasi akun konsumen baru
+      tags:
+      - Auth
+  /api/v1/customers/{id}:
+    get:
+      description: Mengembalikan profil konsumen beserta `total_used_limit`. Role
+        `CUSTOMER` hanya dapat mengakses profil sendiri (anti-IDOR); `PARTNER` menerima
+        NIK ter-mask (`3171********0001`); `ADMIN` dan pemilik akun menerima NIK penuh.
+      parameters:
+      - description: Customer ID
+        example: 1
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.SwaggerCustomerProfileEnvelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/dto.SwaggerErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/dto.SwaggerErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/dto.SwaggerErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/dto.SwaggerErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Ambil profil konsumen
+      tags:
+      - Customers & Limits
+    put:
+      consumes:
+      - application/json
+      description: Memperbarui nama, tempat/tanggal lahir, gaji, dan URL dokumen konsumen.
+        Diizinkan untuk `CUSTOMER` (pemilik sendiri) dan `ADMIN`.
+      parameters:
+      - description: Customer ID
+        example: 1
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Payload pembaruan profil
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.UpdateCustomerRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.SwaggerCustomerProfileEnvelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/dto.SwaggerErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/dto.SwaggerErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/dto.SwaggerErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/dto.SwaggerErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Perbarui profil konsumen
+      tags:
+      - Customers & Limits
+  /api/v1/customers/{id}/documents:
+    post:
+      consumes:
+      - multipart/form-data
+      description: Mengunggah file gambar JPEG/PNG/WebP (maks 5 MB, divalidasi dengan
+        magic bytes & disimpan dengan UUID filename permission 0600). Diizinkan untuk
+        `CUSTOMER` (pemilik sendiri) dan `ADMIN`.
+      parameters:
+      - description: Customer ID
+        example: 1
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Tipe dokumen (`ktp` atau `selfie`)
+        enum:
+        - ktp
+        - selfie
+        in: formData
+        name: type
+        required: true
+        type: string
+      - description: File gambar KTP/Selfie (JPEG/PNG/WebP, maks 5MB)
+        in: formData
+        name: file
+        required: true
+        type: file
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.SwaggerUploadDocumentEnvelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/dto.SwaggerErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/dto.SwaggerErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/dto.SwaggerErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/dto.SwaggerErrorResponse'
+        "413":
+          description: Request Entity Too Large
+          schema:
+            $ref: '#/definitions/dto.SwaggerErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Upload foto KTP atau Selfie konsumen
+      tags:
+      - Customers & Limits
+  /api/v1/customers/{id}/limits:
+    get:
+      description: Menampilkan `total_used_limit` serta plafon & `available_limit(t)
+        = max(0, limit(t) - total_used_limit)` untuk setiap tenor (`1, 2, 3, 6` bulan).
+        Diizinkan untuk `CUSTOMER` (self), `PARTNER`, dan `ADMIN`.
+      parameters:
+      - description: Customer ID
+        example: 1
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.SwaggerCustomerLimitsEnvelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/dto.SwaggerErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/dto.SwaggerErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/dto.SwaggerErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/dto.SwaggerErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Cek plafon & sisa limit lintas tenor
+      tags:
+      - Customers & Limits
+    put:
+      consumes:
+      - application/json
+      description: Menambah atau memperbarui plafon limit konsumen pada tenor `1,
+        2, 3, 6` bulan secara atomik. Hanya dapat dipanggil oleh role `ADMIN`.
+      parameters:
+      - description: Customer ID
+        example: 1
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Daftar plafon tenor
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.SetCustomerLimitsRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.SwaggerCustomerLimitsEnvelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/dto.SwaggerErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/dto.SwaggerErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/dto.SwaggerErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/dto.SwaggerErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Atur/upsert plafon limit per tenor (ADMIN only)
+      tags:
+      - Customers & Limits
+  /api/v1/transactions:
+    get:
+      description: Menampilkan riwayat kontrak transaksi terbaru. Role `CUSTOMER`
+        otomatis terbatas pada akun sendiri; `PARTNER` dan `ADMIN` dapat memfilter
+        berdasarkan `customer_id`.
+      parameters:
+      - description: Filter Customer ID (wajib untuk PARTNER/ADMIN)
+        example: 1
+        in: query
+        name: customer_id
+        type: integer
+      - default: 1
+        description: Nomor halaman (default 1)
+        in: query
+        name: page
+        type: integer
+      - default: 20
+        description: Jumlah item per halaman (default 20)
+        in: query
+        name: page_size
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.SwaggerTransactionListEnvelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/dto.SwaggerErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/dto.SwaggerErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/dto.SwaggerErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Daftar kontrak pembiayaan (paginated)
+      tags:
+      - Transactions
+    post:
+      consumes:
+      - application/json
+      description: 'Mencatat kontrak pembiayaan dan memotong `customers.total_used_limit`
+        sebesar `otr` secara atomik dengan single-row lock `SELECT ... FOR UPDATE`.
+        Wajib menyertakan header `Idempotency-Key`; retry dengan key sama mengembalikan
+        `200 OK` + header `Idempotency-Replayed: true`. Role `PARTNER`/`ADMIN` menyertakan
+        `customer_id` target; `CUSTOMER` selalu memakai akun sendiri.'
+      parameters:
+      - description: Kunci idempoten unik (maks 128 karakter)
+        example: order-budi-20261202-001
+        in: header
+        name: Idempotency-Key
+        required: true
+        type: string
+      - description: Payload transaksi pembiayaan
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.CreateTransactionRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 'Idempotent replay (disertai header Idempotency-Replayed: true)'
+          schema:
+            $ref: '#/definitions/dto.SwaggerTransactionEnvelope'
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/dto.SwaggerTransactionEnvelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/dto.SwaggerErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/dto.SwaggerErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/dto.SwaggerErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/dto.SwaggerErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/dto.SwaggerErrorResponse'
+        "422":
+          description: Insufficient credit limit
+          schema:
+            $ref: '#/definitions/dto.SwaggerErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Buat transaksi pembiayaan baru (ACID concurrent-safe)
+      tags:
+      - Transactions
+  /api/v1/transactions/{contract_number}:
+    get:
+      description: Mengembalikan detail kontrak berdasarkan `contract_number`. Role
+        `CUSTOMER` hanya dapat melihat kontrak miliknya sendiri (anti-IDOR).
+      parameters:
+      - description: Nomor kontrak (mis. XYZ-20261202-B725A6F9)
+        in: path
+        name: contract_number
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.SwaggerTransactionEnvelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/dto.SwaggerErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/dto.SwaggerErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/dto.SwaggerErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/dto.SwaggerErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Detail satu kontrak pembiayaan
+      tags:
+      - Transactions
+  /api/v1/transactions/{contract_number}/installments:
+    get:
+      description: Menampilkan status kontrak (`ACTIVE`/`PAID_OFF`), jumlah cicilan
+        terbayar/tersisa, sisa pokok (`remaining_principal`), dan daftar riwayat pembayaran
+        cicilan. Role `CUSTOMER` hanya dapat mengakses kontrak sendiri (anti-IDOR).
+      parameters:
+      - description: Nomor kontrak pembiayaan
+        in: path
+        name: contract_number
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.SwaggerInstallmentSummaryEnvelope'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/dto.SwaggerErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/dto.SwaggerErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/dto.SwaggerErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/dto.SwaggerErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Ringkasan pelunasan & riwayat pembayaran cicilan
+      tags:
+      - Installments
+    post:
+      consumes:
+      - application/json
+      description: Mencatat pembayaran cicilan berurutan (`1 -> 2 -> ... -> tenor_months`)
+        dan secara atomik mengurangi `customers.total_used_limit` sebesar `principal_paid`
+        (`interest_paid` tidak memulihkan limit). Cicilan terakhir wajib melunasi
+        tepat sisa pokok (`remaining_principal`) sehingga kontrak menjadi `PAID_OFF`.
+        Wajib menyertakan header `Idempotency-Key`.
+      parameters:
+      - description: Nomor kontrak pembiayaan
+        in: path
+        name: contract_number
+        required: true
+        type: string
+      - description: Kunci idempoten unik (maks 128 karakter)
+        example: pay-budi-20261202-inst-1
+        in: header
+        name: Idempotency-Key
+        required: true
+        type: string
+      - description: Payload pembayaran cicilan
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.PayInstallmentRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 'Idempotent replay (disertai header Idempotency-Replayed: true)'
+          schema:
+            $ref: '#/definitions/dto.SwaggerPayInstallmentEnvelope'
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/dto.SwaggerPayInstallmentEnvelope'
+        "400":
+          description: Urutan cicilan salah, overpayment, atau cicilan akhir tidak
+            tepat melunasi sisa pokok
+          schema:
+            $ref: '#/definitions/dto.SwaggerErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/dto.SwaggerErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/dto.SwaggerErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/dto.SwaggerErrorResponse'
+        "409":
+          description: Cicilan sudah dibayar, kontrak sudah PAID_OFF, atau konflik
+            Idempotency-Key
+          schema:
+            $ref: '#/definitions/dto.SwaggerErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Catat pembayaran cicilan & pulihkan limit pro-rata
+      tags:
+      - Installments
+  /healthz:
+    get:
+      description: Memeriksa apakah proses HTTP server masih aktif (Kubernetes/Docker/LB
+        liveness probe).
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.SwaggerLivenessResponse'
+      summary: Liveness probe
+      tags:
+      - Health
+  /readyz:
+    get:
+      description: Memverifikasi kesiapan layanan beserta konektivitas MySQL 8.0 dalam
+        batas waktu 2 detik.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.SwaggerReadinessResponse'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/dto.SwaggerReadinessResponse'
+      summary: Readiness probe (MySQL ping)
+      tags:
+      - Health
+schemes:
+- http
+- https
+securityDefinitions:
+  BearerAuth:
+    description: 'Masukkan token JWT dengan format: `Bearer <access_token>` (diperoleh
+      dari POST /api/v1/auth/login)'
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"

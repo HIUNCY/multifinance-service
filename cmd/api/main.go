@@ -24,6 +24,23 @@ import (
 
 const gracefulShutdownTimeout = 15 * time.Second
 
+// @title           PT XYZ Multifinance Service API
+// @version         1.2.0
+// @description     Backend REST API untuk sistem pembiayaan konsumen PT XYZ Multifinance (White Goods, Motor, Mobil).
+// @description     Mendukung limit kredit lintas tenor (`available(t) = max(0, limit(t) - total_used_limit)`), pemotongan OTR-only, pembayaran cicilan sekuensial dengan pemulihan limit pro-rata atomik, locking ACID (`SELECT ... FOR UPDATE`), `Idempotency-Key`, RBAC multi-role (`CUSTOMER`, `PARTNER`, `ADMIN`), dan kontrol keamanan OWASP Top 10.
+// @description
+// @description     **Akun Demo Seed (`sql/schema_and_seed.sql`):**
+// @description     - `CUSTOMER` (Budi, id=1): `budi@example.com` / `Budi@123456`
+// @description     - `CUSTOMER` (Annisa, id=2): `annisa@example.com` / `Annisa@123456`
+// @description     - `PARTNER`: `partner.dealer@xyzmultifinance.co.id` / `Partner@123456`
+// @description     - `ADMIN`: `admin@xyzmultifinance.co.id` / `Admin@123456`
+// @BasePath        /
+// @schemes         http https
+//
+// @securityDefinitions.apikey BearerAuth
+// @in                         header
+// @name                       Authorization
+// @description                Masukkan token JWT dengan format: `Bearer <access_token>` (diperoleh dari POST /api/v1/auth/login)
 func main() {
 	cfg, err := config.Load()
 	if err != nil {

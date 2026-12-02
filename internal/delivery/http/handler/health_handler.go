@@ -26,6 +26,13 @@ func NewHealthHandler(pinger DBPinger) *HealthHandler {
 }
 
 // Liveness handles GET /healthz.
+//
+// @Summary      Liveness probe
+// @Description  Memeriksa apakah proses HTTP server masih aktif (Kubernetes/Docker/LB liveness probe).
+// @Tags         Health
+// @Produce      json
+// @Success      200  {object}  dto.SwaggerLivenessResponse
+// @Router       /healthz [get]
 func (h *HealthHandler) Liveness(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{
 		"status":  "ok",
@@ -35,6 +42,14 @@ func (h *HealthHandler) Liveness(c *gin.Context) {
 
 // Readiness handles GET /readyz by pinging MySQL within a 2-second timeout.
 // Never exposes raw SQL or connection errors in the response body (OWASP A05).
+//
+// @Summary      Readiness probe (MySQL ping)
+// @Description  Memverifikasi kesiapan layanan beserta konektivitas MySQL 8.0 dalam batas waktu 2 detik.
+// @Tags         Health
+// @Produce      json
+// @Success      200  {object}  dto.SwaggerReadinessResponse
+// @Failure      503  {object}  dto.SwaggerReadinessResponse
+// @Router       /readyz [get]
 func (h *HealthHandler) Readiness(c *gin.Context) {
 	if h.pinger == nil {
 		c.JSON(http.StatusServiceUnavailable, gin.H{

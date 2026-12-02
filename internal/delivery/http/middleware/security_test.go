@@ -55,6 +55,31 @@ func TestSecurityHeaders(t *testing.T) {
 			t.Errorf("expected empty HSTS in dev, got %q", got)
 		}
 	})
+
+	t.Run("swagger paths receive scoped CSP while API paths keep strict CSP", func(t *testing.T) {
+		r := gin.New()
+		r.Use(SecurityHeaders(false))
+		r.GET("/swagger", func(c *gin.Context) { c.Status(http.StatusOK) })
+		r.GET("/swagger/index.html", func(c *gin.Context) { c.Status(http.StatusOK) })
+		r.GET("/swagger-fake", func(c *gin.Context) { c.Status(http.StatusOK) })
+		r.GET("/api/v1/transactions", func(c *gin.Context) { c.Status(http.StatusOK) })
+
+		for _, path := range []string{"/swagger", "/swagger/index.html"} {
+			rec := httptest.NewRecorder()
+			r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
+			if got := rec.Header().Get("Content-Security-Policy"); got != swaggerCSP {
+				t.Errorf("path %s CSP = %q, want %q", path, got, swaggerCSP)
+			}
+		}
+
+		for _, path := range []string{"/swagger-fake", "/api/v1/transactions"} {
+			rec := httptest.NewRecorder()
+			r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
+			if got := rec.Header().Get("Content-Security-Policy"); got != strictCSP {
+				t.Errorf("path %s CSP = %q, want %q", path, got, strictCSP)
+			}
+		}
+	})
 }
 
 func TestCORS(t *testing.T) {

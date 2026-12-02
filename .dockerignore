@@ -5,7 +5,8 @@
 
 # Planning, docs & local references
 tickets
-docs
+docs/*
+!docs/swagger
 study_case.md
 *.md
 

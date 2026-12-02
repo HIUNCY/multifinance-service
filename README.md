@@ -26,7 +26,7 @@ Backend REST API untuk sistem pembiayaan konsumen **PT XYZ Multifinance** (White
 | Persyaratan / Deliverable | Lokasi / Bukti Implementasi |
 | :--- | :--- |
 | **Bahasa Go + Clean Code Architecture** | `cmd/api` -> `internal/{domain,usecase,repository/mysql,delivery/http,pkg,config}` |
-| **Git Flow** | Branch `master`, `develop`, `feature/*` (`--no-ff` merge), dan `release/v1.0.0` .. `release/v1.1.0` |
+| **Git Flow** | Branch `master`, `develop`, `feature/*` (`--no-ff` merge), `hotfix/*`, dan `release/v1.0.0` .. `release/v1.2.0` |
 | **Handling Concurrent Transaction & Repayment** | `POST /api/v1/transactions` & `POST /api/v1/transactions/:contract_number/installments`: `SELECT ... FROM customers WHERE id = ? FOR UPDATE` + `Idempotency-Key` + 7 concurrency race tests ([transaction_concurrency_test.go](./internal/usecase/transaction_concurrency_test.go) & [installment_concurrency_test.go](./internal/usecase/installment_concurrency_test.go)) |
 | **Keamanan OWASP Top 10 (5 Kontrol)** | **A01** JWT HS256 RBAC & Anti-IDOR • **A02** `bcrypt` + `AES-256-GCM` NIK + `HMAC-SHA256` blind index • **A03** 100% parameterized `sqlx` (`multiStatements=false`) + magic-byte upload guard • **A05** Security Headers, CORS whitelist, BodySizeLimit, IP RateLimiter, Sanitized Errors • **A09** `slog` JSON Audit Log + Anti-Log-Injection `X-Request-ID` |
 | **Unit Tests** | `go test -race -cover ./...` (lulus 100%, zero data race, termasuk uji stress peminjaman & pelunasan konkuren) |
@@ -35,7 +35,7 @@ Backend REST API untuk sistem pembiayaan konsumen **PT XYZ Multifinance** (White
 | **File SQL (Deliverable)** | [sql/schema_and_seed.sql](./sql/schema_and_seed.sql) & [migrations/](./migrations/) (`000001..000002`) |
 | **Gambar Arsitektur Aplikasi (Deliverable)** | [docs/diagrams/architecture.png](./docs/diagrams/architecture.png) ([SVG](./docs/diagrams/architecture.svg) • [Mermaid](./docs/diagrams/architecture.mmd) • [Narasi](./docs/architecture.md)) |
 | **Gambar Database ERD (Deliverable)** | [docs/diagrams/erd.png](./docs/diagrams/erd.png) ([SVG](./docs/diagrams/erd.svg) • [Mermaid](./docs/diagrams/erd.mmd) • [Narasi](./docs/database.md)) |
-| **Dokumentasi API** | [docs/api.md](./docs/api.md) |
+| **Dokumentasi API & Swagger UI** | [docs/api.md](./docs/api.md) • Interactive Swagger UI (`GET /swagger/index.html`) • OpenAPI Spec ([swagger.json](./docs/swagger/swagger.json) • [swagger.yaml](./docs/swagger/swagger.yaml)) |
 
 ---
 
@@ -78,7 +78,7 @@ multifinance-service/
 │       └── storage/                      # Local storage (magic-byte check, UUID, 0600, anti-traversal)
 ├── migrations/                           # Versioned SQL up/down DDL
 ├── sql/schema_and_seed.sql               # Deliverable SQL: schema + seed Budi, Annisa, Admin, Partner
-├── docs/                                 # Architecture, Database, API docs & diagrams (PNG/SVG/Mermaid)
+├── docs/                                 # Architecture, Database, API docs, diagrams & Swagger OpenAPI specs (docs/swagger/)
 ├── .github/workflows/ci.yml              # GitHub Actions CI pipeline
 ├── Dockerfile                            # Multi-stage non-root container
 ├── docker-compose.yml                    # Go API + MySQL 8.0 + auto-seed + upload volume
@@ -95,9 +95,13 @@ multifinance-service/
 # Jalankan MySQL 8.0 (auto-seed sql/schema_and_seed.sql) + Go API
 docker compose up --build -d
 
-# Cek status health & readiness
+# Cek status health, readiness, dan buka Swagger UI interaktif
 curl -s http://localhost:8080/healthz
 curl -s http://localhost:8080/readyz
+# Buka di browser: http://localhost:8080/swagger/index.html
+
+# Regenerasi spesifikasi OpenAPI setelah mengubah anotasi handler
+make swagger
 
 # Hentikan stack (tambahkan -v untuk menghapus volume DB & upload)
 docker compose down
@@ -153,6 +157,8 @@ go test -race -count=5 -v -run TestConcurrent ./internal/usecase/...
 
 ---
 
-## Referensi API
+## Referensi API & Swagger UI
 
-Dokumentasi endpoint lengkap, matriks otorisasi role, format response/error, dan contoh `curl` siap pakai tersedia di **[docs/api.md](./docs/api.md)**.
+- **Interactive Swagger UI (lokal / Docker):** `http://localhost:8080/swagger/index.html` (otomatis nonaktif dengan `404` saat `APP_ENV=production` kecuali `SWAGGER_ENABLED=true` di-set eksplisit — OWASP A05).
+- **Spesifikasi OpenAPI siap impor (Postman / Insomnia):** [docs/swagger/swagger.json](./docs/swagger/swagger.json) • [docs/swagger/swagger.yaml](./docs/swagger/swagger.yaml).
+- **Panduan lengkap, matriks otorisasi role, dan contoh `curl`:** **[docs/api.md](./docs/api.md)**.
