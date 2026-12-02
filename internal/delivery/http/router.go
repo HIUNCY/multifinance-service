@@ -9,13 +9,15 @@ import (
 
 	"github.com/hiuncy/multifinance-service/internal/config"
 	"github.com/hiuncy/multifinance-service/internal/delivery/http/dto"
+	"github.com/hiuncy/multifinance-service/internal/delivery/http/handler"
 )
 
 // RouterDeps holds dependencies wired into the HTTP router.
 // Additional handlers and middlewares will be added in subsequent feature branches.
 type RouterDeps struct {
-	Config *config.Config
-	Logger *slog.Logger
+	Config      *config.Config
+	Logger      *slog.Logger
+	AuthHandler *handler.AuthHandler
 }
 
 // NewRouter constructs the Gin HTTP engine with clean JSON error responses and API route groups.
@@ -48,8 +50,12 @@ func NewRouter(deps RouterDeps) *gin.Engine {
 		dto.Error(c, http.StatusMethodNotAllowed, "method not allowed")
 	})
 
-	// API v1 route group (feature endpoints registered in Phase 2 - Phase 5).
-	_ = engine.Group("/api/v1")
+	v1 := engine.Group("/api/v1")
+	if deps.AuthHandler != nil {
+		authGroup := v1.Group("/auth")
+		authGroup.POST("/register", deps.AuthHandler.Register)
+		authGroup.POST("/login", deps.AuthHandler.Login)
+	}
 
 	return engine
 }
