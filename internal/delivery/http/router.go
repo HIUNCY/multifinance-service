@@ -12,6 +12,7 @@ import (
 	"github.com/hiuncy/multifinance-service/internal/delivery/http/handler"
 	"github.com/hiuncy/multifinance-service/internal/delivery/http/middleware"
 	"github.com/hiuncy/multifinance-service/internal/domain"
+	"github.com/hiuncy/multifinance-service/internal/pkg/metrics"
 )
 
 // RouterDeps holds dependencies wired into the HTTP router.
@@ -19,7 +20,9 @@ import (
 type RouterDeps struct {
 	Config             *config.Config
 	Logger             *slog.Logger
+	Metrics            *metrics.Metrics
 	TokenVerifier      middleware.TokenVerifier
+	HealthHandler      *handler.HealthHandler
 	AuthHandler        *handler.AuthHandler
 	CustomerHandler    *handler.CustomerHandler
 	TransactionHandler *handler.TransactionHandler
@@ -57,8 +60,13 @@ func NewRouter(deps RouterDeps) *gin.Engine {
 	engine := gin.New()
 	engine.HandleMethodNotAllowed = true
 
-	// Global baseline security & sanitized recovery middlewares (OWASP A05).
+	// Global observability, security & sanitized recovery middlewares (OWASP A05 & A09).
+	engine.Use(middleware.RequestID())
 	engine.Use(middleware.Recovery(deps.Logger))
+	engine.Use(middleware.AuditLog(deps.Logger))
+	if deps.Metrics != nil {
+		engine.Use(middleware.Metrics(deps.Metrics))
+	}
 	engine.Use(middleware.SecurityHeaders(isProd))
 	engine.Use(middleware.CORS(allowedOrigins))
 
@@ -69,6 +77,15 @@ func NewRouter(deps RouterDeps) *gin.Engine {
 	engine.NoMethod(func(c *gin.Context) {
 		dto.Error(c, http.StatusMethodNotAllowed, "method not allowed")
 	})
+
+	// Infrastructure probes & Prometheus metrics (exempt from JWT auth and strict API rate limiting).
+	if deps.HealthHandler != nil {
+		engine.GET("/healthz", deps.HealthHandler.Liveness)
+		engine.GET("/readyz", deps.HealthHandler.Readiness)
+	}
+	if deps.Metrics != nil {
+		engine.GET("/metrics", gin.WrapH(deps.Metrics.Handler()))
+	}
 
 	rateLimiter := middleware.NewIPRateLimiter(rateRPS, rateBurst, 5*time.Minute)
 
