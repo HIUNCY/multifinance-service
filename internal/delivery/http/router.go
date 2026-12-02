@@ -20,6 +20,7 @@ type RouterDeps struct {
 	Config             *config.Config
 	Logger             *slog.Logger
 	TokenVerifier      middleware.TokenVerifier
+	HealthHandler      *handler.HealthHandler
 	AuthHandler        *handler.AuthHandler
 	CustomerHandler    *handler.CustomerHandler
 	TransactionHandler *handler.TransactionHandler
@@ -69,6 +70,12 @@ func NewRouter(deps RouterDeps) *gin.Engine {
 	engine.NoMethod(func(c *gin.Context) {
 		dto.Error(c, http.StatusMethodNotAllowed, "method not allowed")
 	})
+
+	// Infrastructure probes (exempt from JWT auth and strict API rate limiting).
+	if deps.HealthHandler != nil {
+		engine.GET("/healthz", deps.HealthHandler.Liveness)
+		engine.GET("/readyz", deps.HealthHandler.Readiness)
+	}
 
 	rateLimiter := middleware.NewIPRateLimiter(rateRPS, rateBurst, 5*time.Minute)
 
