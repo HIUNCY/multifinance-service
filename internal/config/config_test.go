@@ -33,6 +33,9 @@ func TestLoad_Defaults(t *testing.T) {
 	if cfg.App.Port != "8080" {
 		t.Errorf("expected default APP_PORT=8080, got %q", cfg.App.Port)
 	}
+	if !cfg.App.SwaggerEnabled {
+		t.Errorf("expected default SwaggerEnabled=true outside production")
+	}
 	if cfg.App.ReadTimeout != 15*time.Second {
 		t.Errorf("expected default ReadTimeout=15s, got %v", cfg.App.ReadTimeout)
 	}
@@ -74,6 +77,9 @@ func TestLoad_CustomValues(t *testing.T) {
 	if !cfg.App.IsProduction() {
 		t.Errorf("expected IsProduction() == true")
 	}
+	if cfg.App.SwaggerEnabled {
+		t.Errorf("expected default SwaggerEnabled=false in production")
+	}
 	if cfg.App.Port != "9090" {
 		t.Errorf("expected port 9090, got %q", cfg.App.Port)
 	}
@@ -86,6 +92,37 @@ func TestLoad_CustomValues(t *testing.T) {
 	if cfg.Storage.MaxUploadSizeBytes() != 10*1024*1024 {
 		t.Errorf("expected 10MB upload limit, got %d", cfg.Storage.MaxUploadSizeBytes())
 	}
+}
+
+func TestLoad_SwaggerEnabledOverride(t *testing.T) {
+	t.Run("explicit enable in production", func(t *testing.T) {
+		setBaseRequiredEnv(t)
+		t.Setenv("APP_ENV", "production")
+		t.Setenv("DB_PASSWORD", "super-secret-db-pass")
+		t.Setenv("SWAGGER_ENABLED", "true")
+
+		cfg, err := Load()
+		if err != nil {
+			t.Fatalf("expected no error, got %v", err)
+		}
+		if !cfg.App.SwaggerEnabled {
+			t.Errorf("expected SwaggerEnabled=true when explicitly enabled in production")
+		}
+	})
+
+	t.Run("explicit disable in development", func(t *testing.T) {
+		setBaseRequiredEnv(t)
+		t.Setenv("APP_ENV", "development")
+		t.Setenv("SWAGGER_ENABLED", "false")
+
+		cfg, err := Load()
+		if err != nil {
+			t.Fatalf("expected no error, got %v", err)
+		}
+		if cfg.App.SwaggerEnabled {
+			t.Errorf("expected SwaggerEnabled=false when explicitly disabled in development")
+		}
+	})
 }
 
 func TestLoad_ValidationErrors(t *testing.T) {
@@ -138,6 +175,11 @@ func TestLoad_ValidationErrors(t *testing.T) {
 			name:      "invalid DB_PORT",
 			env:       map[string]string{"DB_PORT": "99999"},
 			wantInErr: "DB_PORT",
+		},
+		{
+			name:      "invalid SWAGGER_ENABLED",
+			env:       map[string]string{"SWAGGER_ENABLED": "not-a-bool"},
+			wantInErr: "SWAGGER_ENABLED",
 		},
 	}
 

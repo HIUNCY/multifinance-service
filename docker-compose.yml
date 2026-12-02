@@ -34,6 +34,7 @@ services:
     environment:
       APP_ENV: ${APP_ENV:-development}
       APP_PORT: "8080"
+      SWAGGER_ENABLED: ${SWAGGER_ENABLED:-true}
       DB_HOST: mysql
       DB_PORT: "3306"
       DB_USER: ${DB_USER:-multifinance}
