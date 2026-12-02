@@ -11,14 +11,17 @@ import (
 	"github.com/hiuncy/multifinance-service/internal/delivery/http/dto"
 	"github.com/hiuncy/multifinance-service/internal/delivery/http/handler"
 	"github.com/hiuncy/multifinance-service/internal/delivery/http/middleware"
+	"github.com/hiuncy/multifinance-service/internal/domain"
 )
 
 // RouterDeps holds dependencies wired into the HTTP router.
 // Additional handlers and middlewares will be added in subsequent feature branches.
 type RouterDeps struct {
-	Config      *config.Config
-	Logger      *slog.Logger
-	AuthHandler *handler.AuthHandler
+	Config          *config.Config
+	Logger          *slog.Logger
+	TokenVerifier   middleware.TokenVerifier
+	AuthHandler     *handler.AuthHandler
+	CustomerHandler *handler.CustomerHandler
 }
 
 // NewRouter constructs the Gin HTTP engine with hardened OWASP middlewares and API routes.
@@ -76,6 +79,30 @@ func NewRouter(deps RouterDeps) *gin.Engine {
 		authGroup := v1.Group("/auth")
 		authGroup.POST("/register", deps.AuthHandler.Register)
 		authGroup.POST("/login", deps.AuthHandler.Login)
+	}
+
+	if deps.TokenVerifier != nil && deps.CustomerHandler != nil {
+		customers := v1.Group("/customers", middleware.AuthRequired(deps.TokenVerifier))
+		customers.GET("/:id",
+			middleware.RequireCustomerAccess("id", domain.RoleAdmin, domain.RolePartner),
+			deps.CustomerHandler.GetProfile,
+		)
+		customers.PUT("/:id",
+			middleware.RequireCustomerAccess("id", domain.RoleAdmin),
+			deps.CustomerHandler.UpdateProfile,
+		)
+		customers.POST("/:id/documents",
+			middleware.RequireCustomerAccess("id", domain.RoleAdmin),
+			deps.CustomerHandler.UploadDocument,
+		)
+		customers.GET("/:id/limits",
+			middleware.RequireCustomerAccess("id", domain.RoleAdmin, domain.RolePartner),
+			deps.CustomerHandler.GetLimits,
+		)
+		customers.PUT("/:id/limits",
+			middleware.RequireRoles(domain.RoleAdmin),
+			deps.CustomerHandler.SetLimits,
+		)
 	}
 
 	return engine
