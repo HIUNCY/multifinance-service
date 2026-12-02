@@ -2,6 +2,8 @@
 
 Base URL lokal (default): `http://localhost:8080`
 
+> **Interactive Swagger UI:** Akses `http://localhost:8080/swagger/index.html` (atau `/swagger` untuk redirect otomatis) saat menjalankan aplikasi secara lokal maupun lewat Docker Compose. Klik tombol **Authorize** di kanan atas dan masukkan `Bearer <access_token>` dari endpoint login untuk langsung menguji seluruh 14 endpoint. Spesifikasi OpenAPI statis juga tersedia di [docs/swagger/swagger.json](./swagger/swagger.json) dan [docs/swagger/swagger.yaml](./swagger/swagger.yaml). Secara default Swagger UI otomatis nonaktif (`404`) pada `APP_ENV=production` kecuali `SWAGGER_ENABLED=true`.
+
 Seluruh endpoint JSON menggunakan format envelope standar:
 
 ```json
@@ -34,6 +36,7 @@ Seluruh endpoint JSON menggunakan format envelope standar:
 | `GET` | `/healthz` | Public | — | Liveness probe |
 | `GET` | `/readyz` | Public | — | Readiness probe (MySQL ping timeout 2s) |
 | `GET` | `/metrics` | Public / Internal | — | Prometheus metrics exposition format |
+| `GET` | `/swagger/index.html` | Public (non-prod) | — | Interactive Swagger UI & `/swagger/doc.json` (dikontrol oleh `SWAGGER_ENABLED`) |
 
 ---
 

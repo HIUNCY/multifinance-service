@@ -2,7 +2,7 @@ APP_NAME := multifinance-service
 BINARY_PATH := bin/$(APP_NAME)
 MAIN_PKG := ./cmd/api
 
-.PHONY: help build run test test-race cover vet tidy docker-up docker-down docker-logs clean
+.PHONY: help build run test test-race cover vet tidy swagger docker-up docker-down docker-logs clean
 
 help: ## Show available make targets
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2}'
@@ -29,6 +29,9 @@ cover: ## Run tests with race detector and generate coverage report
 
 tidy: ## Tidy and verify go.mod/go.sum
 	go mod tidy
+
+swagger: ## Generate OpenAPI/Swagger specs from handler annotations
+	go tool swag init -d cmd/api,internal/delivery/http/handler,internal/delivery/http/dto,internal/domain -g main.go -o docs/swagger --packageName swaggerdocs --parseInternal
 
 docker-up: ## Build and start Docker Compose stack (API + MySQL)
 	docker compose up --build -d

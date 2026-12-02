@@ -25,6 +25,24 @@ func NewTransactionHandler(txService usecase.TransactionService) *TransactionHan
 }
 
 // Create handles POST /api/v1/transactions.
+//
+// @Summary      Buat transaksi pembiayaan baru (ACID concurrent-safe)
+// @Description  Mencatat kontrak pembiayaan dan memotong `customers.total_used_limit` sebesar `otr` secara atomik dengan single-row lock `SELECT ... FOR UPDATE`. Wajib menyertakan header `Idempotency-Key`; retry dengan key sama mengembalikan `200 OK` + header `Idempotency-Replayed: true`. Role `PARTNER`/`ADMIN` menyertakan `customer_id` target; `CUSTOMER` selalu memakai akun sendiri.
+// @Tags         Transactions
+// @Accept       json
+// @Produce      json
+// @Security     BearerAuth
+// @Param        Idempotency-Key  header    string                        true  "Kunci idempoten unik (maks 128 karakter)"  example(order-budi-20261202-001)
+// @Param        request          body      dto.CreateTransactionRequest  true  "Payload transaksi pembiayaan"
+// @Success      201              {object}  dto.SwaggerTransactionEnvelope
+// @Success      200              {object}  dto.SwaggerTransactionEnvelope  "Idempotent replay (disertai header Idempotency-Replayed: true)"
+// @Failure      400              {object}  dto.SwaggerErrorResponse
+// @Failure      401              {object}  dto.SwaggerErrorResponse
+// @Failure      403              {object}  dto.SwaggerErrorResponse
+// @Failure      404              {object}  dto.SwaggerErrorResponse
+// @Failure      409              {object}  dto.SwaggerErrorResponse
+// @Failure      422              {object}  dto.SwaggerErrorResponse  "Insufficient credit limit"
+// @Router       /api/v1/transactions [post]
 func (h *TransactionHandler) Create(c *gin.Context) {
 	auth, ok := middleware.GetAuthContext(c)
 	if !ok {
@@ -77,6 +95,20 @@ func (h *TransactionHandler) Create(c *gin.Context) {
 }
 
 // List handles GET /api/v1/transactions?customer_id=&page=&page_size=.
+//
+// @Summary      Daftar kontrak pembiayaan (paginated)
+// @Description  Menampilkan riwayat kontrak transaksi terbaru. Role `CUSTOMER` otomatis terbatas pada akun sendiri; `PARTNER` dan `ADMIN` dapat memfilter berdasarkan `customer_id`.
+// @Tags         Transactions
+// @Produce      json
+// @Security     BearerAuth
+// @Param        customer_id  query     int  false  "Filter Customer ID (wajib untuk PARTNER/ADMIN)"  example(1)
+// @Param        page         query     int  false  "Nomor halaman (default 1)"                       default(1)
+// @Param        page_size    query     int  false  "Jumlah item per halaman (default 20)"            default(20)
+// @Success      200          {object}  dto.SwaggerTransactionListEnvelope
+// @Failure      400          {object}  dto.SwaggerErrorResponse
+// @Failure      401          {object}  dto.SwaggerErrorResponse
+// @Failure      403          {object}  dto.SwaggerErrorResponse
+// @Router       /api/v1/transactions [get]
 func (h *TransactionHandler) List(c *gin.Context) {
 	auth, ok := middleware.GetAuthContext(c)
 	if !ok {
@@ -129,6 +161,19 @@ func (h *TransactionHandler) List(c *gin.Context) {
 }
 
 // GetByContractNumber handles GET /api/v1/transactions/:contract_number.
+//
+// @Summary      Detail satu kontrak pembiayaan
+// @Description  Mengembalikan detail kontrak berdasarkan `contract_number`. Role `CUSTOMER` hanya dapat melihat kontrak miliknya sendiri (anti-IDOR).
+// @Tags         Transactions
+// @Produce      json
+// @Security     BearerAuth
+// @Param        contract_number  path      string  true  "Nomor kontrak (mis. XYZ-20261202-B725A6F9)"
+// @Success      200              {object}  dto.SwaggerTransactionEnvelope
+// @Failure      400              {object}  dto.SwaggerErrorResponse
+// @Failure      401              {object}  dto.SwaggerErrorResponse
+// @Failure      403              {object}  dto.SwaggerErrorResponse
+// @Failure      404              {object}  dto.SwaggerErrorResponse
+// @Router       /api/v1/transactions/{contract_number} [get]
 func (h *TransactionHandler) GetByContractNumber(c *gin.Context) {
 	auth, ok := middleware.GetAuthContext(c)
 	if !ok {

@@ -22,6 +22,7 @@ type Config struct {
 type AppConfig struct {
 	Env               string
 	Port              string
+	SwaggerEnabled    bool
 	ReadHeaderTimeout time.Duration
 	ReadTimeout       time.Duration
 	WriteTimeout      time.Duration
@@ -80,6 +81,11 @@ func Load() (*Config, error) {
 	case "development", "staging", "production", "test":
 	default:
 		errs = append(errs, fmt.Errorf("APP_ENV must be one of development, staging, production, test; got %q", appEnv))
+	}
+
+	swaggerEnabled, err := getEnvBool("SWAGGER_ENABLED", appEnv != "production")
+	if err != nil {
+		errs = append(errs, err)
 	}
 
 	readHeaderTimeout, err := getEnvDuration("APP_READ_HEADER_TIMEOUT", 5*time.Second)
@@ -178,6 +184,7 @@ func Load() (*Config, error) {
 		App: AppConfig{
 			Env:               appEnv,
 			Port:              getEnvString("APP_PORT", "8080"),
+			SwaggerEnabled:    swaggerEnabled,
 			ReadHeaderTimeout: readHeaderTimeout,
 			ReadTimeout:       readTimeout,
 			WriteTimeout:      writeTimeout,
@@ -237,6 +244,18 @@ func getEnvString(key, fallback string) string {
 		return strings.TrimSpace(val)
 	}
 	return fallback
+}
+
+func getEnvBool(key string, fallback bool) (bool, error) {
+	raw, ok := os.LookupEnv(key)
+	if !ok || strings.TrimSpace(raw) == "" {
+		return fallback, nil
+	}
+	val, err := strconv.ParseBool(strings.TrimSpace(raw))
+	if err != nil {
+		return false, fmt.Errorf("%s must be a boolean: %w", key, err)
+	}
+	return val, nil
 }
 
 func getEnvInt(key string, fallback int) (int, error) {

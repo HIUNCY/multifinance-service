@@ -6,7 +6,10 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+	swaggerFiles "github.com/swaggo/files"
+	ginSwagger "github.com/swaggo/gin-swagger"
 
+	_ "github.com/hiuncy/multifinance-service/docs/swagger"
 	"github.com/hiuncy/multifinance-service/internal/config"
 	"github.com/hiuncy/multifinance-service/internal/delivery/http/dto"
 	"github.com/hiuncy/multifinance-service/internal/delivery/http/handler"
@@ -32,6 +35,7 @@ type RouterDeps struct {
 // NewRouter constructs the Gin HTTP engine with hardened OWASP middlewares and API routes.
 func NewRouter(deps RouterDeps) *gin.Engine {
 	isProd := false
+	swaggerEnabled := false
 	var allowedOrigins []string
 	var rateRPS float64 = 20
 	var rateBurst int = 40
@@ -40,6 +44,7 @@ func NewRouter(deps RouterDeps) *gin.Engine {
 
 	if deps.Config != nil {
 		isProd = deps.Config.App.IsProduction()
+		swaggerEnabled = deps.Config.App.SwaggerEnabled
 		if isProd || deps.Config.App.Env == "test" {
 			gin.SetMode(gin.ReleaseMode)
 		}
@@ -86,6 +91,12 @@ func NewRouter(deps RouterDeps) *gin.Engine {
 	}
 	if deps.Metrics != nil {
 		engine.GET("/metrics", gin.WrapH(deps.Metrics.Handler()))
+	}
+	if swaggerEnabled {
+		engine.GET("/swagger", func(c *gin.Context) {
+			c.Redirect(http.StatusFound, "/swagger/index.html")
+		})
+		engine.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
 	}
 
 	rateLimiter := middleware.NewIPRateLimiter(rateRPS, rateBurst, 5*time.Minute)
