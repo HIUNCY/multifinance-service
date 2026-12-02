@@ -3,6 +3,7 @@ package usecase
 import (
 	"context"
 	"fmt"
+	"io"
 	"log/slog"
 	"strings"
 	"time"
@@ -11,6 +12,7 @@ import (
 
 	"github.com/hiuncy/multifinance-service/internal/domain"
 	"github.com/hiuncy/multifinance-service/internal/pkg/logger"
+	"github.com/hiuncy/multifinance-service/internal/pkg/storage"
 )
 
 // UpdateCustomerProfileInput carries validated profile fields editable via PUT /api/v1/customers/:id.
@@ -30,10 +32,11 @@ type SetTenorLimitInput struct {
 	LimitAmount decimal.Decimal
 }
 
-// CustomerService defines customer profile and credit limit usecases exposed to HTTP handlers.
+// CustomerService defines customer profile, document upload, and credit limit usecases exposed to HTTP handlers.
 type CustomerService interface {
 	GetProfile(ctx context.Context, customerID uint64, requesterRole domain.Role) (*domain.Customer, error)
 	UpdateProfile(ctx context.Context, customerID uint64, input UpdateCustomerProfileInput) (*domain.Customer, error)
+	UploadDocument(ctx context.Context, customerID uint64, docType domain.DocumentType, data io.Reader) (string, error)
 	GetLimits(ctx context.Context, customerID uint64) (*domain.CustomerLimitSummary, error)
 	SetLimits(ctx context.Context, customerID uint64, items []SetTenorLimitInput) (*domain.CustomerLimitSummary, error)
 }
@@ -46,6 +49,7 @@ type CustomerUsecase struct {
 	limitRepo    domain.LimitRepository
 	txManager    domain.TxManager
 	piiCipher    PIICipher
+	fileStorage  domain.FileStorage
 	log          *slog.Logger
 }
 
@@ -55,6 +59,7 @@ func NewCustomerUsecase(
 	limitRepo domain.LimitRepository,
 	txManager domain.TxManager,
 	piiCipher PIICipher,
+	fileStorage domain.FileStorage,
 	log *slog.Logger,
 ) *CustomerUsecase {
 	return &CustomerUsecase{
@@ -62,6 +67,7 @@ func NewCustomerUsecase(
 		limitRepo:    limitRepo,
 		txManager:    txManager,
 		piiCipher:    piiCipher,
+		fileStorage:  fileStorage,
 		log:          log,
 	}
 }
@@ -157,6 +163,45 @@ func (u *CustomerUsecase) UpdateProfile(ctx context.Context, customerID uint64, 
 		u.log.Info("customer profile updated", slog.Uint64("customer_id", customerID))
 	}
 	return existing, nil
+}
+
+// UploadDocument validates magic bytes, stores the KTP or Selfie image via FileStorage, and updates the customer URL.
+func (u *CustomerUsecase) UploadDocument(ctx context.Context, customerID uint64, docType domain.DocumentType, data io.Reader) (string, error) {
+	if !docType.IsValid() {
+		return "", domain.NewValidationError("type", "must be ktp or selfie")
+	}
+	if data == nil {
+		return "", domain.NewValidationError("file", "file is required")
+	}
+	if u.fileStorage == nil {
+		return "", fmt.Errorf("file storage is not configured")
+	}
+
+	if _, err := u.customerRepo.GetByID(ctx, customerID); err != nil {
+		return "", err
+	}
+
+	ext, fullStream, err := storage.SniffImageExtension(data)
+	if err != nil {
+		return "", err
+	}
+
+	savedURL, err := u.fileStorage.Save(ctx, string(docType), ext, fullStream)
+	if err != nil {
+		return "", err
+	}
+
+	if err := u.customerRepo.UpdateDocumentURL(ctx, customerID, docType, savedURL); err != nil {
+		return "", err
+	}
+
+	if u.log != nil {
+		u.log.Info("customer document uploaded",
+			slog.Uint64("customer_id", customerID),
+			slog.String("doc_type", string(docType)),
+		)
+	}
+	return savedURL, nil
 }
 
 // GetLimits returns cumulative OTR usage and remaining available limits across all tenors.

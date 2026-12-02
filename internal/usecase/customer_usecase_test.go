@@ -1,10 +1,12 @@
 package usecase
 
 import (
+	"bytes"
 	"context"
 	"encoding/hex"
 	"errors"
 	"sort"
+	"strings"
 	"testing"
 	"time"
 
@@ -12,6 +14,7 @@ import (
 
 	"github.com/hiuncy/multifinance-service/internal/domain"
 	"github.com/hiuncy/multifinance-service/internal/pkg/crypto"
+	"github.com/hiuncy/multifinance-service/internal/pkg/storage"
 )
 
 type fakeCustomerRepo struct {
@@ -191,7 +194,12 @@ func newTestCustomerUsecase(t *testing.T) (*CustomerUsecase, *fakeCustomerRepo, 
 		6: decimal.NewFromInt(2000000),
 	}
 
-	uc := NewCustomerUsecase(cRepo, lRepo, noopTxManager{}, cipher, nil)
+	localStore, err := storage.NewLocalStorage(t.TempDir(), 5*1024*1024)
+	if err != nil {
+		t.Fatalf("NewLocalStorage: %v", err)
+	}
+
+	uc := NewCustomerUsecase(cRepo, lRepo, noopTxManager{}, cipher, localStore, nil)
 	return uc, cRepo, lRepo, cipher
 }
 
@@ -349,5 +357,39 @@ func TestCustomerUsecase_UpdateProfileAndSetLimits(t *testing.T) {
 		{TenorMonths: 1, LimitAmount: decimal.NewFromInt(100000)},
 	}); !errors.Is(err, domain.ErrNotFound) {
 		t.Errorf("expected ErrNotFound, got %v", err)
+	}
+}
+
+func TestCustomerUsecase_UploadDocument(t *testing.T) {
+	uc, cRepo, _, _ := newTestCustomerUsecase(t)
+	ctx := context.Background()
+
+	pngBytes := []byte{0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n', 0x00, 0x00, 0x00, 0x0D}
+
+	// Valid selfie upload updates customer record
+	url, err := uc.UploadDocument(ctx, 1, domain.DocumentTypeSelfie, bytes.NewReader(pngBytes))
+	if err != nil {
+		t.Fatalf("UploadDocument selfie: %v", err)
+	}
+	if !strings.HasPrefix(url, "/storage/uploads/selfie/") || !strings.HasSuffix(url, ".png") {
+		t.Fatalf("unexpected uploaded url: %q", url)
+	}
+	if cRepo.customers[1].SelfiePhotoURL == nil || *cRepo.customers[1].SelfiePhotoURL != url {
+		t.Errorf("expected customer SelfiePhotoURL updated to %q", url)
+	}
+
+	// Non-image payload rejected
+	if _, err := uc.UploadDocument(ctx, 1, domain.DocumentTypeKTP, strings.NewReader("not-an-image")); !errors.Is(err, domain.ErrInvalidInput) {
+		t.Errorf("expected ErrInvalidInput for non-image upload, got %v", err)
+	}
+
+	// Invalid docType rejected
+	if _, err := uc.UploadDocument(ctx, 1, domain.DocumentType("other"), bytes.NewReader(pngBytes)); !errors.Is(err, domain.ErrInvalidInput) {
+		t.Errorf("expected ErrInvalidInput for invalid docType, got %v", err)
+	}
+
+	// Missing customer -> ErrNotFound
+	if _, err := uc.UploadDocument(ctx, 999, domain.DocumentTypeKTP, bytes.NewReader(pngBytes)); !errors.Is(err, domain.ErrNotFound) {
+		t.Errorf("expected ErrNotFound for missing customer, got %v", err)
 	}
 }
