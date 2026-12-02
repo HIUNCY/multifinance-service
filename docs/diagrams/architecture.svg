@@ -1,0 +1,213 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1540 860" width="1540" height="860" font-family="DejaVu Sans, Arial, Helvetica, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
+    </marker>
+    <marker id="arrow-dashed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748B"/>
+    </marker>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1D4ED8"/>
+    </marker>
+    <filter id="shadow" x="-5%" y="-5%" width="110%" height="110%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0F172A" flood-opacity="0.08"/>
+    </filter>
+  </defs>
+
+  <!-- Canvas Background -->
+  <rect width="1540" height="860" fill="#F8FAFC"/>
+
+  <!-- Header Banner -->
+  <rect x="24" y="20" width="1492" height="72" rx="12" fill="#0F172A"/>
+  <text x="48" y="52" font-size="22" font-weight="bold" fill="#FFFFFF">PT XYZ Multifinance Service — Target Application Architecture</text>
+  <text x="48" y="75" font-size="13" fill="#CBD5E1">Scalable Multi-AZ Go (Gin + sqlx) Platform • 99.9% Availability • MySQL 8.0 ACID Row-Locking • OWASP Top 10 • Proactive Observability</text>
+
+  <!-- ZONE 1: Multi-Channel Clients -->
+  <rect x="24" y="112" width="236" height="456" rx="12" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.5"/>
+  <text x="40" y="138" font-size="14" font-weight="bold" fill="#1E3A8A">1. Multi-Channel Clients</text>
+
+  <g filter="url(#shadow)">
+    <rect x="40" y="156" width="204" height="82" rx="8" fill="#FFFFFF" stroke="#60A5FA" stroke-width="1.5"/>
+    <text x="54" y="182" font-size="13" font-weight="bold" fill="#0F172A">Web PT XYZ</text>
+    <text x="54" y="202" font-size="11" fill="#475569">Channel: WEB</text>
+    <text x="54" y="220" font-size="11" fill="#1D4ED8">JWT Role: CUSTOMER (Self)</text>
+
+    <rect x="40" y="256" width="204" height="82" rx="8" fill="#FFFFFF" stroke="#60A5FA" stroke-width="1.5"/>
+    <text x="54" y="282" font-size="13" font-weight="bold" fill="#0F172A">E-Commerce Partner</text>
+    <text x="54" y="302" font-size="11" fill="#475569">Channel: ECOMMERCE</text>
+    <text x="54" y="320" font-size="11" fill="#1D4ED8">JWT Role: PARTNER</text>
+
+    <rect x="40" y="356" width="204" height="82" rx="8" fill="#FFFFFF" stroke="#60A5FA" stroke-width="1.5"/>
+    <text x="54" y="382" font-size="13" font-weight="bold" fill="#0F172A">Dealer Konvensional</text>
+    <text x="54" y="402" font-size="11" fill="#475569">Channel: DEALER</text>
+    <text x="54" y="420" font-size="11" fill="#1D4ED8">JWT Role: PARTNER</text>
+
+    <rect x="40" y="456" width="204" height="82" rx="8" fill="#FFFFFF" stroke="#60A5FA" stroke-width="1.5"/>
+    <text x="54" y="482" font-size="13" font-weight="bold" fill="#0F172A">Admin Backoffice</text>
+    <text x="54" y="502" font-size="11" fill="#475569">Limit &amp; Customer Mgmt</text>
+    <text x="54" y="520" font-size="11" fill="#1D4ED8">JWT Role: ADMIN</text>
+  </g>
+
+  <!-- ZONE 2: Edge & Perimeter Security -->
+  <rect x="300" y="112" width="220" height="456" rx="12" fill="#FFF7ED" stroke="#FDBA74" stroke-width="1.5"/>
+  <text x="316" y="138" font-size="14" font-weight="bold" fill="#9A3412">2. Edge &amp; Security</text>
+
+  <g filter="url(#shadow)">
+    <rect x="316" y="176" width="188" height="118" rx="8" fill="#FFFFFF" stroke="#FB923C" stroke-width="1.5"/>
+    <text x="330" y="204" font-size="13" font-weight="bold" fill="#0F172A">WAF &amp; DDoS Shield</text>
+    <text x="330" y="226" font-size="11" fill="#475569">• OWASP CRS Filtering</text>
+    <text x="330" y="244" font-size="11" fill="#475569">• TLS 1.3 Termination</text>
+    <text x="330" y="262" font-size="11" fill="#475569">• Edge Rate Limiting</text>
+    <text x="330" y="280" font-size="11" fill="#C2410C">HTTPS Only (HSTS)</text>
+
+    <rect x="316" y="346" width="188" height="132" rx="8" fill="#FFFFFF" stroke="#FB923C" stroke-width="1.5"/>
+    <text x="330" y="374" font-size="13" font-weight="bold" fill="#0F172A">Load Balancer (HA)</text>
+    <text x="330" y="396" font-size="11" fill="#475569">• Multi-AZ Distribution</text>
+    <text x="330" y="414" font-size="11" fill="#475569">• Active Probes:</text>
+    <text x="340" y="432" font-size="11" fill="#0F766E">/healthz (Liveness)</text>
+    <text x="340" y="450" font-size="11" fill="#0F766E">/readyz (MySQL Ping)</text>
+    <text x="330" y="468" font-size="11" fill="#475569">• Zero-Downtime Drain</text>
+  </g>
+
+  <!-- ZONE 3: Stateless Go API Cluster (Widened to 500px for crisp breathing room) -->
+  <rect x="560" y="112" width="500" height="456" rx="12" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1.5"/>
+  <text x="576" y="138" font-size="14" font-weight="bold" fill="#065F46">3. Stateless Go Gin API Cluster (Docker / K8s Multi-AZ)</text>
+
+  <!-- Middleware Pipeline Box -->
+  <g filter="url(#shadow)">
+    <rect x="576" y="156" width="468" height="106" rx="8" fill="#FFFFFF" stroke="#10B981" stroke-width="1.5"/>
+    <text x="590" y="179" font-size="12.5" font-weight="bold" fill="#0F172A">Hardened HTTP Middleware Pipeline (OWASP Top 10)</text>
+    <text x="590" y="199" font-size="10.5" fill="#334155">RequestID (Anti-Log-Injection) → Sanitized Recovery → AuditLog (A09)</text>
+    <text x="590" y="217" font-size="10.5" fill="#334155">Prometheus Metrics → SecurityHeaders + CORS + BodyLimit + RateLimit (A05)</text>
+    <text x="590" y="235" font-size="10.5" fill="#047857" font-weight="bold">JWT HS256 Auth + RBAC + Anti-IDOR Customer Ownership Check (A01)</text>
+    <text x="590" y="252" font-size="10.5" fill="#475569">Non-Root Container (uid=10001) • Graceful Shutdown (SIGINT / SIGTERM)</text>
+  </g>
+
+  <!-- Pod 1 & Pod N -->
+  <g filter="url(#shadow)">
+    <rect x="576" y="280" width="226" height="176" rx="8" fill="#FFFFFF" stroke="#34D399" stroke-width="1.5"/>
+    <text x="590" y="304" font-size="13" font-weight="bold" fill="#0F172A">API Pod 1 (AZ-A)</text>
+    <text x="590" y="324" font-size="11" font-weight="bold" fill="#065F46">Clean Architecture:</text>
+    <text x="590" y="344" font-size="11" fill="#475569">• Delivery (Gin + DTOs)</text>
+    <text x="590" y="362" font-size="11" fill="#475569">• Usecase (ACID Engine)</text>
+    <text x="590" y="380" font-size="11" fill="#475569">• Domain (Pure Entities)</text>
+    <text x="590" y="398" font-size="11" fill="#475569">• Repo (sqlx Params A03)</text>
+    <text x="590" y="418" font-size="11" fill="#047857">• AES-256-GCM + bcrypt</text>
+    <text x="590" y="436" font-size="11" fill="#047857">• shopspring/decimal</text>
+
+    <rect x="818" y="280" width="226" height="176" rx="8" fill="#FFFFFF" stroke="#34D399" stroke-width="1.5"/>
+    <text x="832" y="304" font-size="13" font-weight="bold" fill="#0F172A">API Pod N (AZ-B)</text>
+    <text x="832" y="324" font-size="11" font-weight="bold" fill="#065F46">Horizontal Scaling:</text>
+    <text x="832" y="344" font-size="11" fill="#475569">• Stateless Replicas</text>
+    <text x="832" y="362" font-size="11" fill="#475569">• Auto-Scale on CPU / RPS</text>
+    <text x="832" y="380" font-size="11" fill="#475569">• Idempotency-Key Safe</text>
+    <text x="832" y="398" font-size="11" fill="#475569">• Cross-Tenor OTR Engine</text>
+    <text x="832" y="418" font-size="11" fill="#047857">• Zero Local Session State</text>
+    <text x="832" y="436" font-size="11" fill="#047857">• /healthz • /readyz • /metrics</text>
+  </g>
+
+  <!-- Core Endpoints Strip -->
+  <rect x="576" y="472" width="468" height="80" rx="8" fill="#D1FAE5" stroke="#34D399" stroke-width="1"/>
+  <text x="590" y="493" font-size="12" font-weight="bold" fill="#065F46">REST API Surface (/api/v1)</text>
+  <text x="590" y="511" font-size="10.5" fill="#064E3B">• Auth: POST /auth/register, POST /auth/login</text>
+  <text x="590" y="527" font-size="10.5" fill="#064E3B">• Customer: GET/PUT /customers/:id, POST /:id/documents, GET/PUT /:id/limits</text>
+  <text x="590" y="543" font-size="10.5" fill="#064E3B">• Tx: POST /transactions (FOR UPDATE + Idempotency), GET /transactions[/:no]</text>
+
+  <!-- ZONE 4: Data & Storage Layer -->
+  <rect x="1132" y="112" width="384" height="456" rx="12" fill="#F5F3FF" stroke="#C4B5FD" stroke-width="1.5"/>
+  <text x="1148" y="138" font-size="14" font-weight="bold" fill="#4C1D95">4. Data &amp; Storage Layer (Multi-AZ)</text>
+
+  <g filter="url(#shadow)">
+    <rect x="1148" y="158" width="352" height="122" rx="8" fill="#FFFFFF" stroke="#8B5CF6" stroke-width="1.5"/>
+    <text x="1164" y="184" font-size="13" font-weight="bold" fill="#0F172A">MySQL 8.0 Primary (InnoDB — ACID)</text>
+    <text x="1164" y="204" font-size="11" fill="#475569">• REPEATABLE READ + Single-Row Lock:</text>
+    <text x="1174" y="222" font-size="10.5" font-family="DejaVu Sans Mono, monospace" fill="#5B21B6">SELECT ... FROM customers FOR UPDATE</text>
+    <text x="1164" y="242" font-size="11" fill="#475569">• UNIQUE Idempotency-Key &amp; Contract Number</text>
+    <text x="1164" y="260" font-size="11" fill="#475569">• Encrypted NIK (AES-256-GCM) + HMAC Index</text>
+
+    <rect x="1148" y="302" width="352" height="104" rx="8" fill="#FFFFFF" stroke="#A78BFA" stroke-width="1.5"/>
+    <text x="1164" y="328" font-size="13" font-weight="bold" fill="#0F172A">MySQL 8.0 Read Replica / Standby</text>
+    <text x="1164" y="348" font-size="11" fill="#475569">• Async Binlog Replication from Primary</text>
+    <text x="1164" y="366" font-size="11" fill="#475569">• Offloads Read Queries (Profile, History)</text>
+    <text x="1164" y="384" font-size="11" fill="#5B21B6">• Automated HA Failover (99.9% SLA)</text>
+
+    <rect x="1148" y="428" width="352" height="120" rx="8" fill="#FFFFFF" stroke="#8B5CF6" stroke-width="1.5"/>
+    <text x="1164" y="454" font-size="13" font-weight="bold" fill="#0F172A">Object Storage / Docker Volume</text>
+    <text x="1164" y="474" font-size="11" fill="#475569">• Stores KTP &amp; Selfie Photos (FileStorage)</text>
+    <text x="1164" y="492" font-size="11" fill="#475569">• Magic-Byte Inspection (JPEG/PNG/WebP)</text>
+    <text x="1164" y="510" font-size="11" fill="#475569">• UUID Filenames, 0600 Perm, 5MB Cap</text>
+    <text x="1164" y="528" font-size="11" fill="#5B21B6">• Ready for S3 / GCS / MinIO Drop-in Swap</text>
+  </g>
+
+  <!-- ZONE 5: Observability & CI/CD (Bottom Left) -->
+  <rect x="24" y="600" width="1036" height="176" rx="12" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.5"/>
+  <text x="40" y="626" font-size="14" font-weight="bold" fill="#1E293B">5. Proactive Observability &amp; Fast/Accurate CI/CD</text>
+
+  <g filter="url(#shadow)">
+    <rect x="40" y="644" width="320" height="114" rx="8" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+    <text x="54" y="670" font-size="13" font-weight="bold" fill="#0F172A">Prometheus &amp; Grafana</text>
+    <text x="54" y="690" font-size="11" fill="#475569">• Scrapes GET /metrics</text>
+    <text x="54" y="708" font-size="11" fill="#475569">• http_requests_total &amp; latency histograms</text>
+    <text x="54" y="726" font-size="11" fill="#475569">• multifinance_transactions_total</text>
+    <text x="54" y="744" font-size="11" fill="#0F766E">• Proactive Alerting on 5xx / Rejections</text>
+
+    <rect x="382" y="644" width="320" height="114" rx="8" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+    <text x="396" y="670" font-size="13" font-weight="bold" fill="#0F172A">Centralized JSON Audit Logs</text>
+    <text x="396" y="690" font-size="11" fill="#475569">• Go stdlib log/slog JSON output</text>
+    <text x="396" y="708" font-size="11" fill="#475569">• End-to-end X-Request-ID correlation</text>
+    <text x="396" y="726" font-size="11" fill="#475569">• Auto WARN on 401/403/429 (OWASP A09)</text>
+    <text x="396" y="744" font-size="11" fill="#0F766E">• Zero PII / Token / Password Leakage</text>
+
+    <rect x="724" y="644" width="320" height="114" rx="8" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+    <text x="738" y="670" font-size="13" font-weight="bold" fill="#0F172A">GitHub Actions CI/CD (Git Flow)</text>
+    <text x="738" y="690" font-size="11" fill="#475569">• master + develop + feature/* + release/*</text>
+    <text x="738" y="708" font-size="11" fill="#475569">• Automated go vet &amp; go test -race</text>
+    <text x="738" y="726" font-size="11" fill="#475569">• Multi-Stage Non-Root Docker Build</text>
+    <text x="738" y="744" font-size="11" fill="#0F766E">• Rolling / Blue-Green Zero-Downtime</text>
+  </g>
+
+  <!-- ZONE 6: Future Extension Point (Bottom Right) -->
+  <rect x="1132" y="600" width="384" height="176" rx="12" fill="#FEFCE8" stroke="#EAB308" stroke-width="1.5" stroke-dasharray="6,4"/>
+  <text x="1148" y="626" font-size="14" font-weight="bold" fill="#854D0E">6. Future Extension (Out of Scope)</text>
+  <g filter="url(#shadow)">
+    <rect x="1148" y="644" width="352" height="114" rx="8" fill="#FFFFFF" stroke="#FACC15" stroke-width="1.5" stroke-dasharray="4,3"/>
+    <text x="1164" y="670" font-size="13" font-weight="bold" fill="#0F172A">Installment Repayment Service</text>
+    <text x="1164" y="690" font-size="11" fill="#475569">• Dedicated installment_payments table</text>
+    <text x="1164" y="708" font-size="11" fill="#475569">• Records monthly principal &amp; interest paid</text>
+    <text x="1164" y="726" font-size="11" fill="#475569">• Atomically restores customers.total_used_limit</text>
+    <text x="1164" y="744" font-size="11" fill="#A16207">• Plug-in ready via MySQL Primary FK</text>
+  </g>
+
+  <!-- ARROWS -->
+  <!-- Clients -> Edge -->
+  <line x1="260" y1="235" x2="316" y2="235" stroke="#1D4ED8" stroke-width="2" marker-end="url(#arrow-blue)"/>
+  <line x1="260" y1="395" x2="316" y2="395" stroke="#1D4ED8" stroke-width="2" marker-end="url(#arrow-blue)"/>
+  <!-- WAF -> LB -->
+  <line x1="410" y1="294" x2="410" y2="346" stroke="#334155" stroke-width="2" marker-end="url(#arrow)"/>
+  <!-- LB -> API Cluster -->
+  <line x1="504" y1="410" x2="560" y2="410" stroke="#334155" stroke-width="2" marker-end="url(#arrow)"/>
+  <!-- API Cluster -> MySQL Primary (Write & Lock) -->
+  <line x1="1060" y1="220" x2="1148" y2="220" stroke="#334155" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="1068" y="210" font-size="10.5" font-weight="bold" fill="#334155">Write / Lock</text>
+  <!-- API Cluster -> MySQL Replica (Read) -->
+  <line x1="1060" y1="354" x2="1148" y2="354" stroke="#334155" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="1084" y="344" font-size="10.5" fill="#475569">Read</text>
+  <!-- Primary -> Replica Replication -->
+  <line x1="1324" y1="280" x2="1324" y2="302" stroke="#64748B" stroke-width="1.8" stroke-dasharray="4,3" marker-end="url(#arrow-dashed)"/>
+  <!-- API Cluster -> Object Storage -->
+  <line x1="1060" y1="488" x2="1148" y2="488" stroke="#334155" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="1078" y="478" font-size="10.5" fill="#475569">Upload</text>
+  <!-- API Cluster <-> Observability / CI -->
+  <line x1="690" y1="568" x2="690" y2="600" stroke="#64748B" stroke-width="1.8" stroke-dasharray="4,3" marker-end="url(#arrow-dashed)"/>
+  <line x1="870" y1="600" x2="870" y2="568" stroke="#64748B" stroke-width="1.8" stroke-dasharray="4,3" marker-end="url(#arrow-dashed)"/>
+  <text x="588" y="588" font-size="10.5" fill="#475569">Metrics / Logs</text>
+  <text x="880" y="588" font-size="10.5" fill="#475569">CI/CD Deploy</text>
+  <!-- Future Service -> Primary/Data -->
+  <line x1="1324" y1="600" x2="1324" y2="568" stroke="#A16207" stroke-width="1.8" stroke-dasharray="4,3" marker-end="url(#arrow-dashed)"/>
+
+  <!-- Footer Legend -->
+  <rect x="24" y="796" width="1492" height="44" rx="8" fill="#E2E8F0"/>
+  <text x="44" y="823" font-size="12" fill="#1E293B">
+    <tspan font-weight="bold">Migration Highlight:</tspan> Replaces legacy single-VM on-prem monolith (App + MySQL SPOF) with stateless Go API pods, InnoDB row-locking, Multi-AZ DB HA, and OWASP + Prometheus observability.
+  </text>
+</svg>
