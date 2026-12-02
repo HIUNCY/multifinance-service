@@ -1,0 +1,56 @@
+erDiagram
+    USERS ||--o| CUSTOMERS : "1 : 0..1 owns profile"
+    CUSTOMERS ||--|{ CUSTOMER_LIMITS : "1 : 1..N has tenor ceilings"
+    CUSTOMERS ||--o{ TRANSACTIONS : "1 : 0..N makes financing tx"
+    USERS ||--o{ TRANSACTIONS : "1 : 0..N created_by audit"
+
+    USERS {
+        bigint_unsigned id PK "AUTO_INCREMENT"
+        varchar_255 email UK "Unique login email"
+        varchar_255 password_hash "bcrypt cost 12"
+        enum role "CUSTOMER, PARTNER, ADMIN"
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    CUSTOMERS {
+        bigint_unsigned id PK "AUTO_INCREMENT (FOR UPDATE lock target)"
+        bigint_unsigned user_id FK, UK "References users(id)"
+        varchar_255 nik_encrypted "AES-256-GCM base64 ciphertext"
+        char_64 nik_hash UK "HMAC-SHA256 deterministic blind index"
+        varchar_255 full_name
+        varchar_255 legal_name
+        varchar_150 birth_place
+        date birth_date
+        decimal_15_2 salary "CHECK (salary >= 0)"
+        varchar_512 ktp_photo_url "Nullable storage path/URL"
+        varchar_512 selfie_photo_url "Nullable storage path/URL"
+        decimal_15_2 total_used_limit "Cumulative OTR used across tenors"
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    CUSTOMER_LIMITS {
+        bigint_unsigned id PK "AUTO_INCREMENT"
+        bigint_unsigned customer_id FK, UK "Composite UK (customer_id, tenor_months)"
+        tinyint_unsigned tenor_months UK "CHECK IN (1, 2, 3, 6)"
+        decimal_15_2 limit_amount "Base ceiling; CHECK (>= 0)"
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    TRANSACTIONS {
+        bigint_unsigned id PK "AUTO_INCREMENT"
+        varchar_64 contract_number UK "Format: XYZ-YYYYMMDD-XXXXXXXX"
+        varchar_128 idempotency_key UK "Retry-safe unique key"
+        bigint_unsigned customer_id FK "References customers(id)"
+        bigint_unsigned created_by_user_id FK "Audit actor: references users(id)"
+        tinyint_unsigned tenor_months "CHECK IN (1, 2, 3, 6)"
+        enum channel "WEB, ECOMMERCE, DEALER"
+        decimal_15_2 otr "CHECK (> 0) — only component deducting limit"
+        decimal_15_2 admin_fee "CHECK (>= 0)"
+        decimal_15_2 installment_amount "CHECK (> 0)"
+        decimal_15_2 interest_amount "CHECK (>= 0)"
+        varchar_255 asset_name
+        timestamp created_at "Indexed (customer_id, created_at DESC)"
+    }

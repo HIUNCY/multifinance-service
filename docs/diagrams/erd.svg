@@ -1,0 +1,317 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1560 940" width="1560" height="940" font-family="DejaVu Sans, Arial, Helvetica, sans-serif">
+  <defs>
+    <filter id="cardShadow" x="-5%" y="-5%" width="110%" height="110%">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#0F172A" flood-opacity="0.09"/>
+    </filter>
+  </defs>
+
+  <!-- Canvas -->
+  <rect width="1560" height="940" fill="#F8FAFC"/>
+
+  <!-- Header Banner -->
+  <rect x="24" y="20" width="1512" height="72" rx="12" fill="#0F172A"/>
+  <text x="48" y="52" font-size="22" font-weight="bold" fill="#FFFFFF">PT XYZ Multifinance Service — Entity Relationship Diagram (ERD)</text>
+  <text x="48" y="75" font-size="13" fill="#CBD5E1">MySQL 8.0 InnoDB (ACID) • Single-Row Lock on customers.total_used_limit • AES-256-GCM + HMAC Blind Index • Strict DECIMAL(15,2) &amp; CHECK Constraints</text>
+
+  <!-- =================================================================== -->
+  <!-- TABLE 1: USERS (Top Left)                                           -->
+  <!-- =================================================================== -->
+  <g filter="url(#cardShadow)">
+    <rect x="36" y="124" width="380" height="224" rx="10" fill="#FFFFFF" stroke="#3B82F6" stroke-width="1.8"/>
+    <path d="M 36 134 Q 36 124 46 124 L 406 124 Q 416 124 416 134 L 416 164 L 36 164 Z" fill="#1D4ED8"/>
+    <text x="52" y="150" font-size="14" font-weight="bold" fill="#FFFFFF">users</text>
+    <text x="398" y="149" font-size="11" fill="#DBEAFE" text-anchor="end">Auth &amp; RBAC</text>
+
+    <!-- Rows -->
+    <text x="52" y="188" font-size="11" font-weight="bold" fill="#B45309">PK</text>
+    <text x="96" y="188" font-size="11.5" font-weight="bold" fill="#0F172A">id</text>
+    <text x="400" y="188" font-size="11" font-family="DejaVu Sans Mono, monospace" fill="#475569" text-anchor="end">BIGINT UNSIGNED</text>
+    <line x1="48" y1="198" x2="404" y2="198" stroke="#E2E8F0"/>
+
+    <text x="52" y="216" font-size="11" font-weight="bold" fill="#047857">UK</text>
+    <text x="96" y="216" font-size="11.5" fill="#0F172A">email</text>
+    <text x="400" y="216" font-size="11" font-family="DejaVu Sans Mono, monospace" fill="#475569" text-anchor="end">VARCHAR(255) NOT NULL</text>
+
+    <text x="96" y="240" font-size="11.5" fill="#0F172A">password_hash</text>
+    <text x="400" y="240" font-size="11" font-family="DejaVu Sans Mono, monospace" fill="#475569" text-anchor="end">VARCHAR(255) bcrypt</text>
+
+    <text x="96" y="264" font-size="11.5" fill="#0F172A">role</text>
+    <text x="400" y="264" font-size="10.5" font-family="DejaVu Sans Mono, monospace" fill="#1D4ED8" text-anchor="end">ENUM(CUSTOMER,PARTNER,ADMIN)</text>
+
+    <text x="96" y="288" font-size="11.5" fill="#475569">created_at</text>
+    <text x="400" y="288" font-size="11" font-family="DejaVu Sans Mono, monospace" fill="#64748B" text-anchor="end">TIMESTAMP</text>
+
+    <text x="96" y="312" font-size="11.5" fill="#475569">updated_at</text>
+    <text x="400" y="312" font-size="11" font-family="DejaVu Sans Mono, monospace" fill="#64748B" text-anchor="end">TIMESTAMP</text>
+  </g>
+
+  <!-- =================================================================== -->
+  <!-- TABLE 2: CUSTOMERS (Center)                                         -->
+  <!-- =================================================================== -->
+  <g filter="url(#cardShadow)">
+    <rect x="516" y="124" width="460" height="420" rx="10" fill="#FFFFFF" stroke="#10B981" stroke-width="2"/>
+    <path d="M 516 134 Q 516 124 526 124 L 966 124 Q 976 124 976 134 L 976 164 L 516 164 Z" fill="#047857"/>
+    <text x="532" y="150" font-size="14" font-weight="bold" fill="#FFFFFF">customers</text>
+    <text x="960" y="149" font-size="11" fill="#D1FAE5" text-anchor="end">PII + Row-Lock Target</text>
+
+    <text x="532" y="188" font-size="11" font-weight="bold" fill="#B45309">PK</text>
+    <text x="594" y="188" font-size="11.5" font-weight="bold" fill="#0F172A">id</text>
+    <text x="960" y="188" font-size="11" font-family="DejaVu Sans Mono, monospace" fill="#475569" text-anchor="end">BIGINT UNSIGNED</text>
+    <line x1="528" y1="198" x2="964" y2="198" stroke="#E2E8F0"/>
+
+    <text x="532" y="218" font-size="11" font-weight="bold" fill="#7C3AED">FK,UK</text>
+    <text x="594" y="218" font-size="11.5" fill="#0F172A">user_id</text>
+    <text x="960" y="218" font-size="11" font-family="DejaVu Sans Mono, monospace" fill="#475569" text-anchor="end">BIGINT UNSIGNED</text>
+
+    <text x="594" y="242" font-size="11.5" fill="#0F172A">nik_encrypted</text>
+    <text x="960" y="242" font-size="10.5" font-family="DejaVu Sans Mono, monospace" fill="#047857" text-anchor="end">VARCHAR(255) AES-256-GCM</text>
+
+    <text x="532" y="266" font-size="11" font-weight="bold" fill="#047857">UK</text>
+    <text x="594" y="266" font-size="11.5" fill="#0F172A">nik_hash</text>
+    <text x="960" y="266" font-size="10.5" font-family="DejaVu Sans Mono, monospace" fill="#047857" text-anchor="end">CHAR(64) HMAC-SHA256</text>
+
+    <text x="594" y="290" font-size="11.5" fill="#0F172A">full_name</text>
+    <text x="960" y="290" font-size="11" font-family="DejaVu Sans Mono, monospace" fill="#475569" text-anchor="end">VARCHAR(255)</text>
+
+    <text x="594" y="314" font-size="11.5" fill="#0F172A">legal_name</text>
+    <text x="960" y="314" font-size="11" font-family="DejaVu Sans Mono, monospace" fill="#475569" text-anchor="end">VARCHAR(255)</text>
+
+    <text x="594" y="338" font-size="11.5" fill="#0F172A">birth_place</text>
+    <text x="960" y="338" font-size="11" font-family="DejaVu Sans Mono, monospace" fill="#475569" text-anchor="end">VARCHAR(150)</text>
+
+    <text x="594" y="362" font-size="11.5" fill="#0F172A">birth_date</text>
+    <text x="960" y="362" font-size="11" font-family="DejaVu Sans Mono, monospace" fill="#475569" text-anchor="end">DATE</text>
+
+    <text x="594" y="386" font-size="11.5" fill="#0F172A">salary</text>
+    <text x="960" y="386" font-size="10.5" font-family="DejaVu Sans Mono, monospace" fill="#475569" text-anchor="end">DECIMAL(15,2) CHECK &gt;= 0</text>
+
+    <text x="594" y="410" font-size="11.5" fill="#0F172A">ktp_photo_url</text>
+    <text x="960" y="410" font-size="11" font-family="DejaVu Sans Mono, monospace" fill="#64748B" text-anchor="end">VARCHAR(512) NULL</text>
+
+    <text x="594" y="434" font-size="11.5" fill="#0F172A">selfie_photo_url</text>
+    <text x="960" y="434" font-size="11" font-family="DejaVu Sans Mono, monospace" fill="#64748B" text-anchor="end">VARCHAR(512) NULL</text>
+
+    <!-- Highlight row for total_used_limit -->
+    <rect x="524" y="444" width="444" height="26" rx="4" fill="#ECFDF5"/>
+    <text x="532" y="461" font-size="10.5" font-weight="bold" fill="#047857">LOCK</text>
+    <text x="594" y="461" font-size="11.5" font-weight="bold" fill="#065F46">total_used_limit</text>
+    <text x="960" y="461" font-size="10.5" font-family="DejaVu Sans Mono, monospace" fill="#065F46" text-anchor="end">DECIMAL(15,2) DEFAULT 0.00</text>
+
+    <text x="594" y="488" font-size="11.5" fill="#475569">created_at</text>
+    <text x="960" y="488" font-size="11" font-family="DejaVu Sans Mono, monospace" fill="#64748B" text-anchor="end">TIMESTAMP</text>
+
+    <text x="594" y="512" font-size="11.5" fill="#475569">updated_at</text>
+    <text x="960" y="512" font-size="11" font-family="DejaVu Sans Mono, monospace" fill="#64748B" text-anchor="end">TIMESTAMP</text>
+  </g>
+
+  <!-- =================================================================== -->
+  <!-- TABLE 3: CUSTOMER_LIMITS (Top Right)                                -->
+  <!-- =================================================================== -->
+  <g filter="url(#cardShadow)">
+    <rect x="1084" y="124" width="440" height="224" rx="10" fill="#FFFFFF" stroke="#8B5CF6" stroke-width="1.8"/>
+    <path d="M 1084 134 Q 1084 124 1094 124 L 1514 124 Q 1524 124 1524 134 L 1524 164 L 1084 164 Z" fill="#6D28D9"/>
+    <text x="1100" y="150" font-size="14" font-weight="bold" fill="#FFFFFF">customer_limits</text>
+    <text x="1508" y="149" font-size="11" fill="#EDE9FE" text-anchor="end">Per-Tenor Ceilings</text>
+
+    <text x="1100" y="188" font-size="11" font-weight="bold" fill="#B45309">PK</text>
+    <text x="1162" y="188" font-size="11.5" font-weight="bold" fill="#0F172A">id</text>
+    <text x="1508" y="188" font-size="11" font-family="DejaVu Sans Mono, monospace" fill="#475569" text-anchor="end">BIGINT UNSIGNED</text>
+    <line x1="1096" y1="198" x2="1512" y2="198" stroke="#E2E8F0"/>
+
+    <text x="1100" y="218" font-size="11" font-weight="bold" fill="#7C3AED">FK,UK1</text>
+    <text x="1162" y="218" font-size="11.5" fill="#0F172A">customer_id</text>
+    <text x="1508" y="218" font-size="11" font-family="DejaVu Sans Mono, monospace" fill="#475569" text-anchor="end">BIGINT UNSIGNED</text>
+
+    <text x="1100" y="242" font-size="11" font-weight="bold" fill="#047857">UK1</text>
+    <text x="1162" y="242" font-size="11.5" fill="#0F172A">tenor_months</text>
+    <text x="1508" y="242" font-size="10.5" font-family="DejaVu Sans Mono, monospace" fill="#6D28D9" text-anchor="end">TINYINT IN (1, 2, 3, 6)</text>
+
+    <text x="1162" y="266" font-size="11.5" fill="#0F172A">limit_amount</text>
+    <text x="1508" y="266" font-size="10.5" font-family="DejaVu Sans Mono, monospace" fill="#475569" text-anchor="end">DECIMAL(15,2) CHECK &gt;= 0</text>
+
+    <text x="1162" y="290" font-size="11.5" fill="#475569">created_at</text>
+    <text x="1508" y="290" font-size="11" font-family="DejaVu Sans Mono, monospace" fill="#64748B" text-anchor="end">TIMESTAMP</text>
+
+    <text x="1162" y="314" font-size="11.5" fill="#475569">updated_at</text>
+    <text x="1508" y="314" font-size="11" font-family="DejaVu Sans Mono, monospace" fill="#64748B" text-anchor="end">TIMESTAMP</text>
+  </g>
+
+  <!-- =================================================================== -->
+  <!-- TABLE 4: TRANSACTIONS (Bottom Right)                                -->
+  <!-- =================================================================== -->
+  <g filter="url(#cardShadow)">
+    <rect x="1044" y="410" width="480" height="404" rx="10" fill="#FFFFFF" stroke="#EA580C" stroke-width="1.8"/>
+    <path d="M 1044 420 Q 1044 410 1054 410 L 1514 410 Q 1524 410 1524 420 L 1524 450 L 1044 450 Z" fill="#C2410C"/>
+    <text x="1060" y="436" font-size="14" font-weight="bold" fill="#FFFFFF">transactions</text>
+    <text x="1508" y="435" font-size="11" fill="#FFEDD5" text-anchor="end">Financing Contracts</text>
+
+    <text x="1060" y="474" font-size="11" font-weight="bold" fill="#B45309">PK</text>
+    <text x="1126" y="474" font-size="11.5" font-weight="bold" fill="#0F172A">id</text>
+    <text x="1508" y="474" font-size="11" font-family="DejaVu Sans Mono, monospace" fill="#475569" text-anchor="end">BIGINT UNSIGNED</text>
+    <line x1="1056" y1="484" x2="1512" y2="484" stroke="#E2E8F0"/>
+
+    <text x="1060" y="504" font-size="11" font-weight="bold" fill="#047857">UK</text>
+    <text x="1126" y="504" font-size="11.5" fill="#0F172A">contract_number</text>
+    <text x="1508" y="504" font-size="11" font-family="DejaVu Sans Mono, monospace" fill="#475569" text-anchor="end">VARCHAR(64)</text>
+
+    <text x="1060" y="528" font-size="11" font-weight="bold" fill="#047857">UK</text>
+    <text x="1126" y="528" font-size="11.5" fill="#0F172A">idempotency_key</text>
+    <text x="1508" y="528" font-size="11" font-family="DejaVu Sans Mono, monospace" fill="#C2410C" text-anchor="end">VARCHAR(128)</text>
+
+    <text x="1060" y="552" font-size="11" font-weight="bold" fill="#7C3AED">FK,IDX</text>
+    <text x="1126" y="552" font-size="11.5" fill="#0F172A">customer_id</text>
+    <text x="1508" y="552" font-size="11" font-family="DejaVu Sans Mono, monospace" fill="#475569" text-anchor="end">BIGINT UNSIGNED</text>
+
+    <text x="1060" y="576" font-size="11" font-weight="bold" fill="#7C3AED">FK,IDX</text>
+    <text x="1126" y="576" font-size="11.5" fill="#0F172A">created_by_user_id</text>
+    <text x="1508" y="576" font-size="11" font-family="DejaVu Sans Mono, monospace" fill="#475569" text-anchor="end">BIGINT UNSIGNED</text>
+
+    <text x="1126" y="600" font-size="11.5" fill="#0F172A">tenor_months</text>
+    <text x="1508" y="600" font-size="10.5" font-family="DejaVu Sans Mono, monospace" fill="#475569" text-anchor="end">TINYINT IN (1, 2, 3, 6)</text>
+
+    <text x="1126" y="624" font-size="11.5" fill="#0F172A">channel</text>
+    <text x="1508" y="624" font-size="10.5" font-family="DejaVu Sans Mono, monospace" fill="#C2410C" text-anchor="end">ENUM(WEB,ECOMMERCE,DEALER)</text>
+
+    <!-- Highlight OTR -->
+    <rect x="1052" y="634" width="464" height="24" rx="4" fill="#FFF7ED"/>
+    <text x="1060" y="650" font-size="10.5" font-weight="bold" fill="#C2410C">OTR</text>
+    <text x="1126" y="650" font-size="11.5" font-weight="bold" fill="#9A3412">otr</text>
+    <text x="1508" y="650" font-size="10.5" font-family="DejaVu Sans Mono, monospace" fill="#9A3412" text-anchor="end">DECIMAL(15,2) CHECK &gt; 0</text>
+
+    <text x="1126" y="676" font-size="11.5" fill="#0F172A">admin_fee</text>
+    <text x="1508" y="676" font-size="10.5" font-family="DejaVu Sans Mono, monospace" fill="#475569" text-anchor="end">DECIMAL(15,2) CHECK &gt;= 0</text>
+
+    <text x="1126" y="700" font-size="11.5" fill="#0F172A">installment_amount</text>
+    <text x="1508" y="700" font-size="10.5" font-family="DejaVu Sans Mono, monospace" fill="#475569" text-anchor="end">DECIMAL(15,2) CHECK &gt; 0</text>
+
+    <text x="1126" y="724" font-size="11.5" fill="#0F172A">interest_amount</text>
+    <text x="1508" y="724" font-size="10.5" font-family="DejaVu Sans Mono, monospace" fill="#475569" text-anchor="end">DECIMAL(15,2) CHECK &gt;= 0</text>
+
+    <text x="1126" y="748" font-size="11.5" fill="#0F172A">asset_name</text>
+    <text x="1508" y="748" font-size="11" font-family="DejaVu Sans Mono, monospace" fill="#475569" text-anchor="end">VARCHAR(255)</text>
+
+    <text x="1060" y="772" font-size="11" font-weight="bold" fill="#2563EB">IDX</text>
+    <text x="1126" y="772" font-size="11.5" fill="#475569">created_at</text>
+    <text x="1508" y="772" font-size="10.5" font-family="DejaVu Sans Mono, monospace" fill="#64748B" text-anchor="end">TIMESTAMP (customer_id, DESC)</text>
+  </g>
+
+  <!-- =================================================================== -->
+  <!-- FUTURE TABLE: INSTALLMENT_PAYMENTS (Bottom Center, Dashed)          -->
+  <!-- =================================================================== -->
+  <g filter="url(#cardShadow)">
+    <rect x="516" y="618" width="460" height="196" rx="10" fill="#FEFCE8" stroke="#CA8A04" stroke-width="1.6" stroke-dasharray="6,4"/>
+    <path d="M 516 628 Q 516 618 526 618 L 966 618 Q 976 618 976 628 L 976 656 L 516 656 Z" fill="#A16207"/>
+    <text x="532" y="642" font-size="13.5" font-weight="bold" fill="#FFFFFF">installment_payments (Future Extension)</text>
+    <text x="960" y="641" font-size="10.5" fill="#FEF9C3" text-anchor="end">Out of Scope</text>
+
+    <text x="532" y="680" font-size="11" font-weight="bold" fill="#B45309">PK</text>
+    <text x="588" y="680" font-size="11.5" fill="#422006">id</text>
+    <text x="960" y="680" font-size="10.5" font-family="DejaVu Sans Mono, monospace" fill="#713F12" text-anchor="end">BIGINT UNSIGNED</text>
+
+    <text x="532" y="704" font-size="11" font-weight="bold" fill="#7C3AED">FK</text>
+    <text x="588" y="704" font-size="11.5" fill="#422006">transaction_id</text>
+    <text x="960" y="704" font-size="10.5" font-family="DejaVu Sans Mono, monospace" fill="#713F12" text-anchor="end">REFERENCES transactions(id)</text>
+
+    <text x="588" y="728" font-size="11.5" fill="#422006">installment_number</text>
+    <text x="960" y="728" font-size="10.5" font-family="DejaVu Sans Mono, monospace" fill="#713F12" text-anchor="end">TINYINT UNSIGNED</text>
+
+    <text x="588" y="752" font-size="11.5" fill="#422006">principal_paid / interest_paid</text>
+    <text x="960" y="752" font-size="10.5" font-family="DejaVu Sans Mono, monospace" fill="#713F12" text-anchor="end">DECIMAL(15,2)</text>
+
+    <text x="588" y="776" font-size="11.5" fill="#422006">paid_at</text>
+    <text x="960" y="776" font-size="10.5" font-family="DejaVu Sans Mono, monospace" fill="#713F12" text-anchor="end">TIMESTAMP</text>
+    <text x="532" y="800" font-size="10.5" fill="#854D0E">Note: Restores customers.total_used_limit upon principal repayment.</text>
+  </g>
+
+  <!-- =================================================================== -->
+  <!-- BUSINESS RULE & CONCURRENCY CALLOUT BOX (Bottom Left)               -->
+  <!-- =================================================================== -->
+  <rect x="36" y="410" width="424" height="404" rx="10" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.5"/>
+  <text x="54" y="440" font-size="14" font-weight="bold" fill="#1E3A8A">Key Business &amp; Concurrency Rules</text>
+
+  <text x="54" y="472" font-size="12" font-weight="bold" fill="#0F172A">1. Shared Cross-Tenor Limit Formula</text>
+  <rect x="54" y="482" width="388" height="32" rx="6" fill="#FFFFFF" stroke="#BFDBFE"/>
+  <text x="64" y="502" font-size="10.5" font-family="DejaVu Sans Mono, monospace" fill="#1D4ED8">available(t) = MAX(0, limit(t) - total_used_limit)</text>
+  <text x="54" y="532" font-size="11" fill="#334155">Example (Budi: T1=100k, T2=200k, T3=500k, T6=700k):</text>
+  <text x="54" y="549" font-size="11" fill="#334155">After OTR 150k on Tenor 2 → T1=0, T2=50k, T3=350k, T6=550k.</text>
+
+  <text x="54" y="582" font-size="12" font-weight="bold" fill="#0F172A">2. OTR-Only Limit Deduction</text>
+  <text x="54" y="601" font-size="11" fill="#334155">• Only transactions.otr is checked &amp; added to total_used_limit.</text>
+  <text x="54" y="618" font-size="11" fill="#334155">• admin_fee, interest_amount, installment_amount recorded verbatim.</text>
+
+  <text x="54" y="652" font-size="12" font-weight="bold" fill="#0F172A">3. Single-Row Lock (Anti-Race &amp; Anti-Deadlock)</text>
+  <text x="54" y="671" font-size="11" fill="#334155">• Transactions acquire SELECT ... FOR UPDATE on 1 customers row.</text>
+  <text x="54" y="688" font-size="11" fill="#334155">• Serializes concurrent requests for the same borrower cleanly</text>
+  <text x="64" y="705" font-size="11" fill="#334155">without multi-row deadlocks across customer_limits.</text>
+  <text x="54" y="722" font-size="11" fill="#334155">• UNIQUE idempotency_key prevents double charge on retries.</text>
+
+  <text x="54" y="756" font-size="12" font-weight="bold" fill="#0F172A">4. PII Protection at Rest (OWASP A02)</text>
+  <text x="54" y="775" font-size="11" fill="#334155">• NIK stored as AES-256-GCM ciphertext (nik_encrypted).</text>
+  <text x="54" y="792" font-size="11" fill="#334155">• Unique lookup enforced via HMAC-SHA256 blind index (nik_hash).</text>
+
+  <!-- =================================================================== -->
+  <!-- CROW'S FOOT RELATIONSHIP LINES                                      -->
+  <!-- =================================================================== -->
+
+  <!-- 1) USERS (1) to (0..1) CUSTOMERS -->
+  <line x1="416" y1="214" x2="516" y2="214" stroke="#334155" stroke-width="2"/>
+  <!-- 1 mark on users side -->
+  <line x1="428" y1="205" x2="428" y2="223" stroke="#334155" stroke-width="2"/>
+  <line x1="434" y1="205" x2="434" y2="223" stroke="#334155" stroke-width="2"/>
+  <!-- 0..1 mark on customers side -->
+  <circle cx="496" cy="214" r="5" fill="#F8FAFC" stroke="#334155" stroke-width="2"/>
+  <line x1="507" y1="205" x2="507" y2="223" stroke="#334155" stroke-width="2"/>
+  <text x="466" y="200" font-size="10.5" font-weight="bold" fill="#334155" text-anchor="middle">1 : 0..1</text>
+
+  <!-- 2) CUSTOMERS (1) to (1..N) CUSTOMER_LIMITS -->
+  <line x1="976" y1="214" x2="1084" y2="214" stroke="#334155" stroke-width="2"/>
+  <!-- 1 mark on customers side -->
+  <line x1="988" y1="205" x2="988" y2="223" stroke="#334155" stroke-width="2"/>
+  <line x1="994" y1="205" x2="994" y2="223" stroke="#334155" stroke-width="2"/>
+  <!-- 1..N crow's foot on customer_limits side -->
+  <line x1="1068" y1="205" x2="1068" y2="223" stroke="#334155" stroke-width="2"/>
+  <line x1="1068" y1="214" x2="1084" y2="205" stroke="#334155" stroke-width="2"/>
+  <line x1="1068" y1="214" x2="1084" y2="223" stroke="#334155" stroke-width="2"/>
+  <text x="1030" y="200" font-size="10.5" font-weight="bold" fill="#334155" text-anchor="middle">1 : 1..N</text>
+
+  <!-- 3) CUSTOMERS (1) to (0..N) TRANSACTIONS -->
+  <path d="M 976 490 L 1012 490 L 1012 548 L 1044 548" fill="none" stroke="#334155" stroke-width="2"/>
+  <!-- 1 mark on customers side -->
+  <line x1="988" y1="481" x2="988" y2="499" stroke="#334155" stroke-width="2"/>
+  <!-- 0..N crow's foot on transactions side -->
+  <circle cx="1024" cy="548" r="4.5" fill="#F8FAFC" stroke="#334155" stroke-width="2"/>
+  <line x1="1030" y1="548" x2="1044" y2="540" stroke="#334155" stroke-width="2"/>
+  <line x1="1030" y1="548" x2="1044" y2="556" stroke="#334155" stroke-width="2"/>
+  <text x="1010" y="476" font-size="10.5" font-weight="bold" fill="#334155" text-anchor="middle">1 : 0..N</text>
+
+  <!-- 4) USERS (1) to (0..N) TRANSACTIONS (created_by_user_id audit trail, routed cleanly in open corridor) -->
+  <path d="M 416 318 L 488 318 L 488 572 L 1044 572" fill="none" stroke="#64748B" stroke-width="1.6" stroke-dasharray="5,3"/>
+  <line x1="428" y1="310" x2="428" y2="326" stroke="#64748B" stroke-width="1.6"/>
+  <circle cx="1024" cy="572" r="4" fill="#F8FAFC" stroke="#64748B" stroke-width="1.6"/>
+  <line x1="1030" y1="572" x2="1044" y2="565" stroke="#64748B" stroke-width="1.6"/>
+  <line x1="1030" y1="572" x2="1044" y2="579" stroke="#64748B" stroke-width="1.6"/>
+  <text x="746" y="564" font-size="10.5" fill="#475569" text-anchor="middle">users.id → transactions.created_by_user_id (1 : 0..N audit)</text>
+
+  <!-- 5) TRANSACTIONS (1) to (0..N) INSTALLMENT_PAYMENTS (Future Dashed) -->
+  <line x1="1044" y1="700" x2="976" y2="700" stroke="#A16207" stroke-width="1.8" stroke-dasharray="5,3"/>
+  <line x1="1032" y1="691" x2="1032" y2="709" stroke="#A16207" stroke-width="1.8"/>
+  <circle cx="994" cy="700" r="4.5" fill="#F8FAFC" stroke="#A16207" stroke-width="1.8"/>
+  <line x1="988" y1="700" x2="976" y2="692" stroke="#A16207" stroke-width="1.8"/>
+  <line x1="988" y1="700" x2="976" y2="708" stroke="#A16207" stroke-width="1.8"/>
+  <text x="1010" y="684" font-size="10" font-weight="bold" fill="#A16207" text-anchor="middle">Future</text>
+
+  <!-- Footer Legend -->
+  <rect x="24" y="844" width="1512" height="72" rx="8" fill="#E2E8F0"/>
+  <text x="44" y="872" font-size="12" fill="#1E293B">
+    <tspan font-weight="bold">Legend:</tspan>
+    <tspan fill="#B45309" font-weight="bold"> PK</tspan> Primary Key •
+    <tspan fill="#7C3AED" font-weight="bold"> FK</tspan> Foreign Key •
+    <tspan fill="#047857" font-weight="bold"> UK</tspan> Unique Key •
+    <tspan fill="#2563EB" font-weight="bold"> IDX</tspan> Secondary Index •
+    <tspan fill="#047857" font-weight="bold"> LOCK</tspan> Single-Row FOR UPDATE Lock Target •
+    <tspan fill="#C2410C" font-weight="bold"> OTR</tspan> Only Component Deducted from Limit
+  </text>
+  <text x="44" y="898" font-size="11.5" fill="#475569">
+    Source of Truth: sql/schema_and_seed.sql &amp; migrations/000001_init_schema.up.sql (Seeded with Budi, Annisa, Admin, and Partner accounts)
+  </text>
+</svg>

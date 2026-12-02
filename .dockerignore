@@ -1,0 +1,32 @@
+# Git & CI metadata
+.git
+.gitignore
+.github
+
+# Planning, docs & local references
+tickets
+docs
+study_case.md
+*.md
+
+# Local secrets & environment files
+.env
+.env.*
+!.env.example
+
+# Build, test & local storage artifacts
+bin
+server
+coverage.out
+coverage.html
+*.test
+storage/uploads/*
+!storage/uploads/.gitkeep
+
+# Docker & IDE files
+Dockerfile
+.dockerignore
+docker-compose.yml
+.idea
+.vscode
+.DS_Store

@@ -1,0 +1,46 @@
+flowchart LR
+    subgraph Clients["Multi-Channel Clients"]
+        WEB["Web PT XYZ<br/>(Role: CUSTOMER)"]
+        ECOM["E-Commerce Partner<br/>(Role: PARTNER)"]
+        DEALER["Dealer Konvensional<br/>(Role: PARTNER)"]
+        ADMIN["Admin Backoffice<br/>(Role: ADMIN)"]
+    end
+
+    subgraph Edge["Edge & Perimeter Security (Multi-AZ)"]
+        WAF["WAF & DDoS Protection"]
+        LB["Load Balancer<br/>(TLS 1.3 Termination + Health Probes)"]
+    end
+
+    subgraph Compute["Stateless Go Gin API Cluster (Docker / K8s Multi-AZ)"]
+        direction TB
+        API1["Multifinance API Pod 1<br/>Clean Architecture + OWASP Middlewares<br/>(/api/v1, /healthz, /readyz, /metrics)"]
+        API2["Multifinance API Pod N<br/>(Horizontal Auto-Scaling + Graceful Shutdown)"]
+    end
+
+    subgraph Data["Data & Storage Layer"]
+        DBPrimary[("MySQL 8.0 Primary (InnoDB)<br/>ACID + SELECT ... FOR UPDATE<br/>Single-Row Lock on customers")]
+        DBReplica[("MySQL 8.0 Read Replica<br/>& Standby Failover")]
+        ObjStore[("Object Storage / Docker Volume<br/>Encrypted KTP & Selfie Docs<br/>(Magic-Byte Validated, UUID)")]
+    end
+
+    subgraph Platform["Observability & CI/CD"]
+        PROM["Prometheus & Grafana<br/>(Metrics + Proactive Alerting)"]
+        LOGS["Centralized JSON Logs<br/>(slog + X-Request-ID + Audit)"]
+        CICD["GitHub Actions CI/CD<br/>(Git Flow -> vet/race/build -> Rolling Deploy)"]
+    end
+
+    subgraph Future["Future Extension (Out of Current Scope)"]
+        REPAY["Installment Repayment Service<br/>(Restores total_used_limit on Payment)"]
+    end
+
+    WEB & ECOM & DEALER & ADMIN -->|HTTPS / JWT + Idempotency-Key| WAF
+    WAF --> LB
+    LB -->|Round-Robin + /readyz| API1 & API2
+    API1 & API2 -->|ACID Write & Row Lock| DBPrimary
+    API1 & API2 -->|Read Queries| DBReplica
+    DBPrimary -.->|Async Replication| DBReplica
+    API1 & API2 -->|Validated Upload| ObjStore
+    API1 & API2 -->|Scrape /metrics| PROM
+    API1 & API2 -->|JSON stdout| LOGS
+    CICD -.->|Immutable Docker Image| Compute
+    REPAY -.->|Future Integration| DBPrimary
