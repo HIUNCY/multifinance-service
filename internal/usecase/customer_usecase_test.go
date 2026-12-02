@@ -99,6 +99,19 @@ func (r *fakeCustomerRepo) AddUsedLimit(_ context.Context, customerID uint64, de
 	return nil
 }
 
+func (r *fakeCustomerRepo) RestoreUsedLimit(_ context.Context, customerID uint64, amount decimal.Decimal) error {
+	c, ok := r.customers[customerID]
+	if !ok {
+		return domain.ErrNotFound
+	}
+	updated := c.TotalUsedLimit.Sub(amount)
+	if updated.IsNegative() {
+		updated = decimal.Zero
+	}
+	c.TotalUsedLimit = updated
+	return nil
+}
+
 type fakeLimitRepo struct {
 	limits map[uint64]map[uint8]decimal.Decimal
 }

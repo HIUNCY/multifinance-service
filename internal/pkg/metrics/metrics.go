@@ -14,10 +14,11 @@ import (
 
 // Metrics holds Prometheus collectors registered on an isolated registry for proactive observability.
 type Metrics struct {
-	registry          *prometheus.Registry
-	httpRequestsTotal *prometheus.CounterVec
-	httpRequestDur    *prometheus.HistogramVec
-	transactionsTotal *prometheus.CounterVec
+	registry                 *prometheus.Registry
+	httpRequestsTotal        *prometheus.CounterVec
+	httpRequestDur           *prometheus.HistogramVec
+	transactionsTotal        *prometheus.CounterVec
+	installmentPaymentsTotal *prometheus.CounterVec
 }
 
 // New creates a Metrics instance backed by an isolated prometheus.Registry.
@@ -53,13 +54,22 @@ func New() *Metrics {
 		[]string{"channel", "status"},
 	)
 
-	reg.MustRegister(httpRequestsTotal, httpRequestDur, transactionsTotal)
+	installmentPaymentsTotal := prometheus.NewCounterVec(
+		prometheus.CounterOpts{
+			Name: "multifinance_installment_payments_total",
+			Help: "Total installment repayment attempts processed by outcome status.",
+		},
+		[]string{"status"},
+	)
+
+	reg.MustRegister(httpRequestsTotal, httpRequestDur, transactionsTotal, installmentPaymentsTotal)
 
 	return &Metrics{
-		registry:          reg,
-		httpRequestsTotal: httpRequestsTotal,
-		httpRequestDur:    httpRequestDur,
-		transactionsTotal: transactionsTotal,
+		registry:                 reg,
+		httpRequestsTotal:        httpRequestsTotal,
+		httpRequestDur:           httpRequestDur,
+		transactionsTotal:        transactionsTotal,
+		installmentPaymentsTotal: installmentPaymentsTotal,
 	}
 }
 
@@ -75,6 +85,11 @@ func (m *Metrics) ObserveHTTPRequest(method, routePath string, statusCode int, d
 // RecordTransaction increments the business transaction counter (implements usecase.TransactionMetricsRecorder).
 func (m *Metrics) RecordTransaction(channel domain.Channel, status string) {
 	m.transactionsTotal.WithLabelValues(string(channel), status).Inc()
+}
+
+// RecordInstallmentPayment increments the installment repayment counter (implements usecase.InstallmentMetricsRecorder).
+func (m *Metrics) RecordInstallmentPayment(status string) {
+	m.installmentPaymentsTotal.WithLabelValues(status).Inc()
 }
 
 // Handler returns the HTTP handler serving Prometheus metrics exposition format.

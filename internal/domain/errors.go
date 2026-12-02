@@ -16,6 +16,8 @@ var (
 	ErrInvalidTenor            = errors.New("invalid tenor")
 	ErrDuplicateIdempotencyKey = errors.New("duplicate idempotency key")
 	ErrInvalidCredentials      = errors.New("invalid credentials")
+	ErrInstallmentAlreadyPaid  = errors.New("installment already paid")
+	ErrContractAlreadyPaidOff  = errors.New("contract already paid off")
 )
 
 // ValidationError wraps ErrInvalidInput with field-level context for clean API responses.

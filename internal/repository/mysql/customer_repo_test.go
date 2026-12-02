@@ -151,6 +151,22 @@ func TestCustomerRepository_UpdatesAndAddUsedLimit(t *testing.T) {
 		t.Errorf("expected ErrNotFound, got %v", err)
 	}
 
+	// RestoreUsedLimit success
+	mock.ExpectExec("UPDATE customers SET total_used_limit = GREATEST\\(0\\.00, total_used_limit - \\?\\) WHERE id = \\?").
+		WithArgs(decimal.NewFromInt(75000), uint64(1)).
+		WillReturnResult(sqlmock.NewResult(0, 1))
+	if err := repo.RestoreUsedLimit(context.Background(), 1, decimal.NewFromInt(75000)); err != nil {
+		t.Fatalf("RestoreUsedLimit: %v", err)
+	}
+
+	// RestoreUsedLimit missing customer -> ErrNotFound
+	mock.ExpectExec("UPDATE customers SET total_used_limit = GREATEST\\(0\\.00, total_used_limit - \\?\\) WHERE id = \\?").
+		WithArgs(decimal.NewFromInt(75000), uint64(999)).
+		WillReturnResult(sqlmock.NewResult(0, 0))
+	if err := repo.RestoreUsedLimit(context.Background(), 999, decimal.NewFromInt(75000)); !errors.Is(err, domain.ErrNotFound) {
+		t.Errorf("expected ErrNotFound on RestoreUsedLimit, got %v", err)
+	}
+
 	if err := mock.ExpectationsWereMet(); err != nil {
 		t.Errorf("unmet sqlmock expectations: %v", err)
 	}

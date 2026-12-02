@@ -26,6 +26,7 @@ type RouterDeps struct {
 	AuthHandler        *handler.AuthHandler
 	CustomerHandler    *handler.CustomerHandler
 	TransactionHandler *handler.TransactionHandler
+	InstallmentHandler *handler.InstallmentHandler
 }
 
 // NewRouter constructs the Gin HTTP engine with hardened OWASP middlewares and API routes.
@@ -123,14 +124,20 @@ func NewRouter(deps RouterDeps) *gin.Engine {
 		)
 	}
 
-	if deps.TokenVerifier != nil && deps.TransactionHandler != nil {
+	if deps.TokenVerifier != nil && (deps.TransactionHandler != nil || deps.InstallmentHandler != nil) {
 		transactions := v1.Group("/transactions",
 			middleware.AuthRequired(deps.TokenVerifier),
 			middleware.RequireRoles(domain.RoleCustomer, domain.RolePartner, domain.RoleAdmin),
 		)
-		transactions.POST("", deps.TransactionHandler.Create)
-		transactions.GET("", deps.TransactionHandler.List)
-		transactions.GET("/:contract_number", deps.TransactionHandler.GetByContractNumber)
+		if deps.TransactionHandler != nil {
+			transactions.POST("", deps.TransactionHandler.Create)
+			transactions.GET("", deps.TransactionHandler.List)
+			transactions.GET("/:contract_number", deps.TransactionHandler.GetByContractNumber)
+		}
+		if deps.InstallmentHandler != nil {
+			transactions.POST("/:contract_number/installments", deps.InstallmentHandler.Pay)
+			transactions.GET("/:contract_number/installments", deps.InstallmentHandler.GetSummary)
+		}
 	}
 
 	return engine
