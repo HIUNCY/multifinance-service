@@ -184,6 +184,29 @@ func (r *CustomerRepository) AddUsedLimit(ctx context.Context, customerID uint64
 	return nil
 }
 
+// RestoreUsedLimit atomically reduces total_used_limit by principal_paid (clamped at 0.00)
+// inside the caller's transaction while holding the customer row lock.
+func (r *CustomerRepository) RestoreUsedLimit(ctx context.Context, customerID uint64, amount decimal.Decimal) error {
+	const query = `
+		UPDATE customers
+		SET total_used_limit = GREATEST(0.00, total_used_limit - ?)
+		WHERE id = ?
+	`
+	q := ExtractQuerier(ctx, r.db)
+	res, err := q.ExecContext(ctx, query, amount, customerID)
+	if err != nil {
+		return fmt.Errorf("restore customer used limit: %w", err)
+	}
+	affected, err := res.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("check restored used limit rows: %w", err)
+	}
+	if affected == 0 {
+		return domain.ErrNotFound
+	}
+	return nil
+}
+
 func (r *CustomerRepository) getOne(ctx context.Context, query string, arg any) (*domain.Customer, error) {
 	q := ExtractQuerier(ctx, r.db)
 	var customer domain.Customer

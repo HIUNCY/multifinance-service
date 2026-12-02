@@ -227,6 +227,10 @@ func (r *memCustomerRepo) AddUsedLimit(ctx context.Context, customerID uint64, d
 	return nil
 }
 
+func (r *memCustomerRepo) RestoreUsedLimit(ctx context.Context, customerID uint64, amount decimal.Decimal) error {
+	return r.AddUsedLimit(ctx, customerID, amount.Neg())
+}
+
 // --- domain.LimitRepository ---
 
 func (r *memLimitRepo) GetByCustomerID(_ context.Context, customerID uint64) ([]domain.CustomerLimit, error) {
