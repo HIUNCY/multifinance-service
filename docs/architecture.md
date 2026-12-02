@@ -32,16 +32,19 @@ Dokumen ini menjelaskan arsitektur target untuk mentransformasi sistem lama PT X
    - *Graceful shutdown* (`SIGINT`/`SIGTERM`, 15 detik drain) memastikan transaksi aktif selesai bersih saat rolling deployment.
    - MySQL 8.0 Primary + Standby/Read Replica menghilangkan *Single Point of Failure* pada database.
 2. **Proactive Action & Keterbukaan terhadap Error, Bug, Performance, dan Penggunaan:**
-   - Prometheus `/metrics` mengekspos `http_requests_total`, `http_request_duration_seconds`, dan `multifinance_transactions_total{channel,status}` dengan route template (`c.FullPath()`) tanpa cardinality explosion.
+   - Prometheus `/metrics` mengekspos `http_requests_total`, `http_request_duration_seconds`, `multifinance_transactions_total{channel,status}`, dan `multifinance_installment_payments_total{status}` dengan route template (`c.FullPath()`) tanpa cardinality explosion.
    - Structured JSON log (`log/slog`) dengan `X-Request-ID` otomatis menaikkan `401/403/429` ke `WARN (security_alert)` dan `5xx` ke `ERROR (server_error)`.
 3. **Deployment yang Cepat & Akurat:**
    - Git Flow (`master`, `develop`, `feature/*`, `release/*`) dengan GitHub Actions CI menjalankan `go vet`, `go test -race -cover`, `go build`, dan verifikasi build image Docker non-root (`13.2 MB`).
 4. **Keamanan Berbasis Standar OWASP:**
    - Melampaui syarat minimum (3 kontrol -> 5 kontrol konkret: A01, A02, A03, A05, A09) yang terverifikasi lewat unit test.
 5. **Data yang ACID:**
-   - Seluruh mutasi kritikal (registrasi user+customer, upsert limit, dan transaksi pembiayaan) dibungkus `TxManager.WithTx` dengan rollback otomatis saat error maupun panic, serta single-row `SELECT ... FOR UPDATE` untuk mencegah *overspend* dan *deadlock*.
+   - Seluruh mutasi kritikal (registrasi user+customer, upsert limit, transaksi pembiayaan, dan pembayaran cicilan) dibungkus `TxManager.WithTx` dengan rollback otomatis saat error maupun panic, serta single-row `SELECT ... FOR UPDATE` pada `customers` dengan urutan lock konsisten untuk mencegah *overspend* dan *deadlock*.
 
 ---
 
-## 4. Titik Perluasan Masa Depan (Future Extension)
-Pembayaran cicilan (*installment repayment*) sengaja berada di luar ruang lingkup implementasi saat ini sesuai keputusan bisnis. Arsitektur dan database sudah menyiapkan titik integrasi bersih berupa layanan/modul *Installment Repayment* dan tabel `installment_payments` yang mereferensi `transactions(id)` untuk memulihkan `customers.total_used_limit` secara atomik saat pokok cicilan dilunasi.
+## 4. Installment Repayment Engine (`v1.1.0`)
+Siklus kredit penuh telah diimplementasikan melalui modul **Installment Repayment Engine** pada endpoint `POST/GET /api/v1/transactions/:contract_number/installments` dan tabel `installment_payments`:
+1. **Urutan Pembayaran Sekuensial & Validasi Pokok:** Cicilan dibayar berurutan (`1 -> 2 -> ... -> tenor_months`), mencegah pembayaran loncat/duplikat (`UNIQUE (transaction_id, installment_number)`), mencegah overpayment melebihi OTR, serta mewajibkan cicilan terakhir melunasi tepat sisa pokok (`remaining_principal == 0` -> status `PAID_OFF`).
+2. **Pemulihan Limit Pro-Rata Atomik:** Setiap pencatatan cicilan memulihkan `customers.total_used_limit` sebesar `principal_paid` secara atomik (`GREATEST(0.00, total_used_limit - principal_paid)`), sementara `interest_paid` dicatat tanpa memulihkan limit.
+3. **Zero Deadlock dengan Peminjaman Konkuren:** `PayInstallment` mengambil single-row lock `SELECT ... FROM customers WHERE id = ? FOR UPDATE` terlebih dahulu (identik dengan urutan lock `CreateTransaction`), sehingga transaksi peminjaman baru dan pelunasan cicilan konkuren pada konsumen yang sama ter-serialisasi bersih tanpa deadlock.

@@ -196,31 +196,45 @@
   </g>
 
   <!-- =================================================================== -->
-  <!-- FUTURE TABLE: INSTALLMENT_PAYMENTS (Bottom Center, Dashed)          -->
+  <!-- TABLE 5: INSTALLMENT_PAYMENTS (Bottom Center, Active Table)         -->
   <!-- =================================================================== -->
   <g filter="url(#cardShadow)">
-    <rect x="516" y="618" width="460" height="196" rx="10" fill="#FEFCE8" stroke="#CA8A04" stroke-width="1.6" stroke-dasharray="6,4"/>
-    <path d="M 516 628 Q 516 618 526 618 L 966 618 Q 976 618 976 628 L 976 656 L 516 656 Z" fill="#A16207"/>
-    <text x="532" y="642" font-size="13.5" font-weight="bold" fill="#FFFFFF">installment_payments (Future Extension)</text>
-    <text x="960" y="641" font-size="10.5" fill="#FEF9C3" text-anchor="end">Out of Scope</text>
+    <rect x="516" y="600" width="460" height="232" rx="10" fill="#FFFFFF" stroke="#0D9488" stroke-width="1.8"/>
+    <path d="M 516 610 Q 516 600 526 600 L 966 600 Q 976 600 976 610 L 976 638 L 516 638 Z" fill="#0F766E"/>
+    <text x="532" y="624" font-size="14" font-weight="bold" fill="#FFFFFF">installment_payments</text>
+    <text x="960" y="623" font-size="11" fill="#CCFBF1" text-anchor="end">Sequential Repayments</text>
 
-    <text x="532" y="680" font-size="11" font-weight="bold" fill="#B45309">PK</text>
-    <text x="588" y="680" font-size="11.5" fill="#422006">id</text>
-    <text x="960" y="680" font-size="10.5" font-family="DejaVu Sans Mono, monospace" fill="#713F12" text-anchor="end">BIGINT UNSIGNED</text>
+    <text x="532" y="660" font-size="11" font-weight="bold" fill="#B45309">PK</text>
+    <text x="608" y="660" font-size="11.5" font-weight="bold" fill="#0F172A">id</text>
+    <text x="960" y="660" font-size="10.5" font-family="DejaVu Sans Mono, monospace" fill="#475569" text-anchor="end">BIGINT UNSIGNED</text>
+    <line x1="528" y1="670" x2="964" y2="670" stroke="#E2E8F0"/>
 
-    <text x="532" y="704" font-size="11" font-weight="bold" fill="#7C3AED">FK</text>
-    <text x="588" y="704" font-size="11.5" fill="#422006">transaction_id</text>
-    <text x="960" y="704" font-size="10.5" font-family="DejaVu Sans Mono, monospace" fill="#713F12" text-anchor="end">REFERENCES transactions(id)</text>
+    <text x="532" y="688" font-size="11" font-weight="bold" fill="#7C3AED">FK,UK1</text>
+    <text x="608" y="688" font-size="11.5" fill="#0F172A">transaction_id</text>
+    <text x="960" y="688" font-size="10.5" font-family="DejaVu Sans Mono, monospace" fill="#475569" text-anchor="end">BIGINT UNSIGNED</text>
 
-    <text x="588" y="728" font-size="11.5" fill="#422006">installment_number</text>
-    <text x="960" y="728" font-size="10.5" font-family="DejaVu Sans Mono, monospace" fill="#713F12" text-anchor="end">TINYINT UNSIGNED</text>
+    <text x="532" y="710" font-size="11" font-weight="bold" fill="#7C3AED">FK,IDX</text>
+    <text x="608" y="710" font-size="11.5" fill="#0F172A">created_by_user_id</text>
+    <text x="960" y="710" font-size="10.5" font-family="DejaVu Sans Mono, monospace" fill="#475569" text-anchor="end">BIGINT UNSIGNED</text>
 
-    <text x="588" y="752" font-size="11.5" fill="#422006">principal_paid / interest_paid</text>
-    <text x="960" y="752" font-size="10.5" font-family="DejaVu Sans Mono, monospace" fill="#713F12" text-anchor="end">DECIMAL(15,2)</text>
+    <text x="532" y="732" font-size="11" font-weight="bold" fill="#047857">UK</text>
+    <text x="608" y="732" font-size="11.5" fill="#0F172A">idempotency_key</text>
+    <text x="960" y="732" font-size="10.5" font-family="DejaVu Sans Mono, monospace" fill="#0F766E" text-anchor="end">VARCHAR(128)</text>
 
-    <text x="588" y="776" font-size="11.5" fill="#422006">paid_at</text>
-    <text x="960" y="776" font-size="10.5" font-family="DejaVu Sans Mono, monospace" fill="#713F12" text-anchor="end">TIMESTAMP</text>
-    <text x="532" y="800" font-size="10.5" fill="#854D0E">Note: Restores customers.total_used_limit upon principal repayment.</text>
+    <text x="532" y="754" font-size="11" font-weight="bold" fill="#047857">UK1</text>
+    <text x="608" y="754" font-size="11.5" fill="#0F172A">installment_number</text>
+    <text x="960" y="754" font-size="10.5" font-family="DejaVu Sans Mono, monospace" fill="#0F766E" text-anchor="end">TINYINT CHECK 1..6</text>
+
+    <rect x="524" y="762" width="444" height="22" rx="4" fill="#F0FDFA"/>
+    <text x="532" y="777" font-size="10" font-weight="bold" fill="#0F766E">RESTORE</text>
+    <text x="608" y="777" font-size="11.5" font-weight="bold" fill="#115E59">principal_paid</text>
+    <text x="960" y="777" font-size="10.5" font-family="DejaVu Sans Mono, monospace" fill="#115E59" text-anchor="end">DECIMAL(15,2) CHECK &gt; 0</text>
+
+    <text x="608" y="799" font-size="11.5" fill="#0F172A">interest_paid</text>
+    <text x="960" y="799" font-size="10.5" font-family="DejaVu Sans Mono, monospace" fill="#475569" text-anchor="end">DECIMAL(15,2) CHECK &gt;= 0</text>
+
+    <text x="608" y="820" font-size="11" fill="#475569">paid_at</text>
+    <text x="960" y="820" font-size="10.5" font-family="DejaVu Sans Mono, monospace" fill="#64748B" text-anchor="end">TIMESTAMP DEFAULT NOW</text>
   </g>
 
   <!-- =================================================================== -->
@@ -292,13 +306,13 @@
   <line x1="1030" y1="572" x2="1044" y2="579" stroke="#64748B" stroke-width="1.6"/>
   <text x="746" y="564" font-size="10.5" fill="#475569" text-anchor="middle">users.id → transactions.created_by_user_id (1 : 0..N audit)</text>
 
-  <!-- 5) TRANSACTIONS (1) to (0..N) INSTALLMENT_PAYMENTS (Future Dashed) -->
-  <line x1="1044" y1="700" x2="976" y2="700" stroke="#A16207" stroke-width="1.8" stroke-dasharray="5,3"/>
-  <line x1="1032" y1="691" x2="1032" y2="709" stroke="#A16207" stroke-width="1.8"/>
-  <circle cx="994" cy="700" r="4.5" fill="#F8FAFC" stroke="#A16207" stroke-width="1.8"/>
-  <line x1="988" y1="700" x2="976" y2="692" stroke="#A16207" stroke-width="1.8"/>
-  <line x1="988" y1="700" x2="976" y2="708" stroke="#A16207" stroke-width="1.8"/>
-  <text x="1010" y="684" font-size="10" font-weight="bold" fill="#A16207" text-anchor="middle">Future</text>
+  <!-- 5) TRANSACTIONS (1) to (0..N) INSTALLMENT_PAYMENTS (Active Solid Relationship) -->
+  <line x1="1044" y1="688" x2="976" y2="688" stroke="#0F766E" stroke-width="2"/>
+  <line x1="1032" y1="679" x2="1032" y2="697" stroke="#0F766E" stroke-width="2"/>
+  <circle cx="994" cy="688" r="4.5" fill="#F8FAFC" stroke="#0F766E" stroke-width="2"/>
+  <line x1="988" y1="688" x2="976" y2="680" stroke="#0F766E" stroke-width="2"/>
+  <line x1="988" y1="688" x2="976" y2="696" stroke="#0F766E" stroke-width="2"/>
+  <text x="1010" y="672" font-size="10.5" font-weight="bold" fill="#0F766E" text-anchor="middle">1 : 0..N</text>
 
   <!-- Footer Legend -->
   <rect x="24" y="844" width="1512" height="72" rx="8" fill="#E2E8F0"/>
@@ -307,11 +321,12 @@
     <tspan fill="#B45309" font-weight="bold"> PK</tspan> Primary Key •
     <tspan fill="#7C3AED" font-weight="bold"> FK</tspan> Foreign Key •
     <tspan fill="#047857" font-weight="bold"> UK</tspan> Unique Key •
-    <tspan fill="#2563EB" font-weight="bold"> IDX</tspan> Secondary Index •
-    <tspan fill="#047857" font-weight="bold"> LOCK</tspan> Single-Row FOR UPDATE Lock Target •
-    <tspan fill="#C2410C" font-weight="bold"> OTR</tspan> Only Component Deducted from Limit
+    <tspan fill="#2563EB" font-weight="bold"> IDX</tspan> Index •
+    <tspan fill="#047857" font-weight="bold"> LOCK</tspan> FOR UPDATE Target •
+    <tspan fill="#C2410C" font-weight="bold"> OTR</tspan> Deducts Limit •
+    <tspan fill="#0F766E" font-weight="bold"> RESTORE</tspan> Principal Restores Limit
   </text>
   <text x="44" y="898" font-size="11.5" fill="#475569">
-    Source of Truth: sql/schema_and_seed.sql &amp; migrations/000001_init_schema.up.sql (Seeded with Budi, Annisa, Admin, and Partner accounts)
+    Source of Truth: sql/schema_and_seed.sql &amp; migrations/000001..000002 (Full lifecycle: borrowing + sequential installment repayments + atomic limit restoration)
   </text>
 </svg>

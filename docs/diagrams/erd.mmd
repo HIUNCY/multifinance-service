@@ -3,6 +3,8 @@ erDiagram
     CUSTOMERS ||--|{ CUSTOMER_LIMITS : "1 : 1..N has tenor ceilings"
     CUSTOMERS ||--o{ TRANSACTIONS : "1 : 0..N makes financing tx"
     USERS ||--o{ TRANSACTIONS : "1 : 0..N created_by audit"
+    TRANSACTIONS ||--o{ INSTALLMENT_PAYMENTS : "1 : 0..N sequential repayments"
+    USERS ||--o{ INSTALLMENT_PAYMENTS : "1 : 0..N paid_by audit"
 
     USERS {
         bigint_unsigned id PK "AUTO_INCREMENT"
@@ -25,7 +27,7 @@ erDiagram
         decimal_15_2 salary "CHECK (salary >= 0)"
         varchar_512 ktp_photo_url "Nullable storage path/URL"
         varchar_512 selfie_photo_url "Nullable storage path/URL"
-        decimal_15_2 total_used_limit "Cumulative OTR used across tenors"
+        decimal_15_2 total_used_limit "Cumulative OTR used minus principal_paid"
         timestamp created_at
         timestamp updated_at
     }
@@ -53,4 +55,15 @@ erDiagram
         decimal_15_2 interest_amount "CHECK (>= 0)"
         varchar_255 asset_name
         timestamp created_at "Indexed (customer_id, created_at DESC)"
+    }
+
+    INSTALLMENT_PAYMENTS {
+        bigint_unsigned id PK "AUTO_INCREMENT"
+        bigint_unsigned transaction_id FK, UK1 "Composite UK (transaction_id, installment_number)"
+        bigint_unsigned created_by_user_id FK "Audit actor: references users(id)"
+        varchar_128 idempotency_key UK "Retry-safe unique key"
+        tinyint_unsigned installment_number UK1 "Sequential 1..tenor_months (CHECK 1..6)"
+        decimal_15_2 principal_paid "CHECK (> 0) — atomically restores total_used_limit"
+        decimal_15_2 interest_paid "CHECK (>= 0)"
+        timestamp paid_at
     }

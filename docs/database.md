@@ -1,6 +1,6 @@
 # Database Design & ERD — PT XYZ Multifinance Service
 
-Dokumen ini memaparkan desain database relasional MySQL 8.0 (`InnoDB`, `utf8mb4_unicode_ci`) yang 100% sinkron dengan [sql/schema_and_seed.sql](../sql/schema_and_seed.sql) dan [migrations/000001_init_schema.up.sql](../migrations/000001_init_schema.up.sql).
+Dokumen ini memaparkan desain database relasional MySQL 8.0 (`InnoDB`, `utf8mb4_unicode_ci`) yang 100% sinkron dengan [sql/schema_and_seed.sql](../sql/schema_and_seed.sql), [migrations/000001_init_schema.up.sql](../migrations/000001_init_schema.up.sql), dan [migrations/000002_create_installment_payments.up.sql](../migrations/000002_create_installment_payments.up.sql).
 
 ---
 
@@ -44,6 +44,15 @@ Mencatat kontrak transaksi pembiayaan dari seluruh kanal (`WEB`, `ECOMMERCE`, `D
 - **Secondary Index:** `idx_transactions_customer_created (customer_id, created_at DESC)` untuk paginasi riwayat transaksi cepat.
 - **CHECK Constraints:** `tenor_months IN (1, 2, 3, 6)`, `otr > 0.00`, `admin_fee >= 0.00`, `installment_amount > 0.00`, `interest_amount >= 0.00`.
 
+### e. Tabel `installment_payments`
+Mencatat pembayaran cicilan berurutan (*sequential repayments*) untuk setiap kontrak pembiayaan sekaligus menjadi dasar pemulihan `customers.total_used_limit` secara pro-rata sebesar `principal_paid`.
+- **PK:** `id` (`BIGINT UNSIGNED AUTO_INCREMENT`)
+- **Composite UK:** `uq_installment_tx_number (transaction_id, installment_number)` — mencegah pembayaran cicilan ke-N tercatat dua kali.
+- **UK:** `uq_installment_idempotency_key (idempotency_key)` — idempotency guard untuk retry jaringan.
+- **FK:** `transaction_id -> transactions.id` (`ON DELETE RESTRICT`), `created_by_user_id -> users.id` (`ON DELETE RESTRICT`, audit aktor `CUSTOMER`/`PARTNER`/`ADMIN`).
+- **Secondary Index:** `idx_installment_created_by_user_id (created_by_user_id)`.
+- **CHECK Constraints:** `installment_number BETWEEN 1 AND 6`, `principal_paid > 0.00`, `interest_paid >= 0.00`.
+
 ---
 
 ## 3. Alasan Desain `total_used_limit` & Strategi Locking ACID
@@ -69,5 +78,9 @@ Ditambah 2 akun default untuk pengujian role: `admin@xyzmultifinance.co.id` (`AD
 
 ---
 
-## 5. Titik Perluasan Masa Depan (`installment_payments`)
-Pembayaran cicilan berada di luar lingkup implementasi saat ini. Jika ditambahkan pada fase berikutnya, tabel `installment_payments` (`transaction_id FK -> transactions.id`, `installment_number`, `principal_paid`, `interest_paid`, `paid_at`) dapat langsung disambungkan dan memulihkan `customers.total_used_limit` secara atomik dengan mekanisme `SELECT ... FOR UPDATE` yang sama.
+## 5. Siklus Pemulihan Limit (`installment_payments`)
+Tabel `installment_payments` aktif diterapkan sejak `v1.1.0` (didefinisikan di [migrations/000002_create_installment_payments.up.sql](../migrations/000002_create_installment_payments.up.sql) dan [sql/schema_and_seed.sql](../sql/schema_and_seed.sql)). Di dalam satu transaksi MySQL `REPEATABLE READ`:
+1. Service mengunci baris induk `SELECT ... FROM customers WHERE id = ? FOR UPDATE` terlebih dahulu (urutan lock identik dengan `CreateTransaction` sehingga anti-deadlock saat peminjaman dan pelunasan berlangsung bersamaan).
+2. Service memvalidasi urutan cicilan (`1 -> 2 -> ... -> tenor_months`) dan akumulasi `principal_paid` agar tidak melampaui `transactions.otr`.
+3. Service menyimpan baris `installment_payments` lalu memulihkan limit secara atomik: `UPDATE customers SET total_used_limit = GREATEST(0.00, total_used_limit - ?) WHERE id = ?`.
+4. Ketika seluruh tenor terbayar dan `remaining_principal == 0.00`, status kontrak otomatis menjadi `PAID_OFF` dan seluruh plafon OTR kembali tersedia lintas tenor.
