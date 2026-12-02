@@ -1,15 +1,16 @@
 package http
 
 import (
-	"io"
 	"log/slog"
 	"net/http"
+	"time"
 
 	"github.com/gin-gonic/gin"
 
 	"github.com/hiuncy/multifinance-service/internal/config"
 	"github.com/hiuncy/multifinance-service/internal/delivery/http/dto"
 	"github.com/hiuncy/multifinance-service/internal/delivery/http/handler"
+	"github.com/hiuncy/multifinance-service/internal/delivery/http/middleware"
 )
 
 // RouterDeps holds dependencies wired into the HTTP router.
@@ -20,27 +21,42 @@ type RouterDeps struct {
 	AuthHandler *handler.AuthHandler
 }
 
-// NewRouter constructs the Gin HTTP engine with clean JSON error responses and API route groups.
+// NewRouter constructs the Gin HTTP engine with hardened OWASP middlewares and API routes.
 func NewRouter(deps RouterDeps) *gin.Engine {
-	if deps.Config != nil && (deps.Config.App.IsProduction() || deps.Config.App.Env == "test") {
-		gin.SetMode(gin.ReleaseMode)
+	isProd := false
+	var allowedOrigins []string
+	var rateRPS float64 = 20
+	var rateBurst int = 40
+	var maxJSONBytes int64 = 1048576
+	var maxUploadBytes int64 = 5 * 1024 * 1024
+
+	if deps.Config != nil {
+		isProd = deps.Config.App.IsProduction()
+		if isProd || deps.Config.App.Env == "test" {
+			gin.SetMode(gin.ReleaseMode)
+		}
+		allowedOrigins = deps.Config.Security.CORSAllowedOrigins
+		if deps.Config.Security.RateLimitRPS > 0 {
+			rateRPS = deps.Config.Security.RateLimitRPS
+		}
+		if deps.Config.Security.RateLimitBurst > 0 {
+			rateBurst = deps.Config.Security.RateLimitBurst
+		}
+		if deps.Config.Security.MaxJSONBodyBytes > 0 {
+			maxJSONBytes = deps.Config.Security.MaxJSONBodyBytes
+		}
+		if deps.Config.Storage.MaxUploadSizeBytes() > 0 {
+			maxUploadBytes = deps.Config.Storage.MaxUploadSizeBytes()
+		}
 	}
 
 	engine := gin.New()
 	engine.HandleMethodNotAllowed = true
 
-	// Baseline sanitized panic recovery (extended with dedicated security middlewares in Phase 2).
-	engine.Use(gin.CustomRecoveryWithWriter(io.Discard, func(c *gin.Context, recovered any) {
-		if deps.Logger != nil {
-			deps.Logger.Error("panic recovered in http handler",
-				slog.Any("panic", recovered),
-				slog.String("method", c.Request.Method),
-				slog.String("path", c.Request.URL.Path),
-			)
-		}
-		dto.Error(c, http.StatusInternalServerError, "internal server error")
-		c.Abort()
-	}))
+	// Global baseline security & sanitized recovery middlewares (OWASP A05).
+	engine.Use(middleware.Recovery(deps.Logger))
+	engine.Use(middleware.SecurityHeaders(isProd))
+	engine.Use(middleware.CORS(allowedOrigins))
 
 	engine.NoRoute(func(c *gin.Context) {
 		dto.Error(c, http.StatusNotFound, "endpoint not found")
@@ -50,7 +66,12 @@ func NewRouter(deps RouterDeps) *gin.Engine {
 		dto.Error(c, http.StatusMethodNotAllowed, "method not allowed")
 	})
 
+	rateLimiter := middleware.NewIPRateLimiter(rateRPS, rateBurst, 5*time.Minute)
+
 	v1 := engine.Group("/api/v1")
+	v1.Use(rateLimiter.Middleware())
+	v1.Use(middleware.AdaptiveBodySizeLimit(maxJSONBytes, maxUploadBytes))
+
 	if deps.AuthHandler != nil {
 		authGroup := v1.Group("/auth")
 		authGroup.POST("/register", deps.AuthHandler.Register)
