@@ -65,6 +65,18 @@ func TestMapDomainError(t *testing.T) {
 			wantMsg:    "duplicate idempotency key",
 		},
 		{
+			name:       "installment already paid",
+			err:        domain.ErrInstallmentAlreadyPaid,
+			wantStatus: http.StatusConflict,
+			wantMsg:    "installment already paid",
+		},
+		{
+			name:       "contract already paid off",
+			err:        domain.ErrContractAlreadyPaidOff,
+			wantStatus: http.StatusConflict,
+			wantMsg:    "contract already paid off",
+		},
+		{
 			name:       "insufficient limit",
 			err:        domain.ErrInsufficientLimit,
 			wantStatus: http.StatusUnprocessableEntity,

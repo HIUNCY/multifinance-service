@@ -85,6 +85,10 @@ func MapDomainError(err error) (int, string) {
 		return http.StatusNotFound, "resource not found"
 	case errors.Is(err, domain.ErrDuplicateIdempotencyKey):
 		return http.StatusConflict, "duplicate idempotency key"
+	case errors.Is(err, domain.ErrInstallmentAlreadyPaid):
+		return http.StatusConflict, "installment already paid"
+	case errors.Is(err, domain.ErrContractAlreadyPaidOff):
+		return http.StatusConflict, "contract already paid off"
 	case errors.Is(err, domain.ErrConflict):
 		return http.StatusConflict, "resource conflict"
 	case errors.Is(err, domain.ErrInsufficientLimit):

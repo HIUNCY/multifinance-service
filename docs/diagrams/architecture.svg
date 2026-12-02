@@ -109,9 +109,9 @@
   <!-- Core Endpoints Strip -->
   <rect x="576" y="472" width="468" height="80" rx="8" fill="#D1FAE5" stroke="#34D399" stroke-width="1"/>
   <text x="590" y="493" font-size="12" font-weight="bold" fill="#065F46">REST API Surface (/api/v1)</text>
-  <text x="590" y="511" font-size="10.5" fill="#064E3B">• Auth: POST /auth/register, POST /auth/login</text>
-  <text x="590" y="527" font-size="10.5" fill="#064E3B">• Customer: GET/PUT /customers/:id, POST /:id/documents, GET/PUT /:id/limits</text>
-  <text x="590" y="543" font-size="10.5" fill="#064E3B">• Tx: POST /transactions (FOR UPDATE + Idempotency), GET /transactions[/:no]</text>
+  <text x="590" y="511" font-size="10.5" fill="#064E3B">• Auth &amp; Customer: /auth/{register,login}, /customers/:id[/{documents,limits}]</text>
+  <text x="590" y="527" font-size="10.5" fill="#064E3B">• Transactions: POST/GET /transactions[/:contract_number] (FOR UPDATE)</text>
+  <text x="590" y="543" font-size="10.5" fill="#064E3B">• Repayments: POST/GET /transactions/:contract_number/installments</text>
 
   <!-- ZONE 4: Data & Storage Layer -->
   <rect x="1132" y="112" width="384" height="456" rx="12" fill="#F5F3FF" stroke="#C4B5FD" stroke-width="1.5"/>
@@ -166,16 +166,16 @@
     <text x="738" y="744" font-size="11" fill="#0F766E">• Rolling / Blue-Green Zero-Downtime</text>
   </g>
 
-  <!-- ZONE 6: Future Extension Point (Bottom Right) -->
-  <rect x="1132" y="600" width="384" height="176" rx="12" fill="#FEFCE8" stroke="#EAB308" stroke-width="1.5" stroke-dasharray="6,4"/>
-  <text x="1148" y="626" font-size="14" font-weight="bold" fill="#854D0E">6. Future Extension (Out of Scope)</text>
+  <!-- ZONE 6: Installment Repayment Engine (Active in v1.1.0) -->
+  <rect x="1132" y="600" width="384" height="176" rx="12" fill="#F0FDFA" stroke="#0D9488" stroke-width="1.5"/>
+  <text x="1148" y="626" font-size="14" font-weight="bold" fill="#115E59">6. Installment Repayment Engine (v1.1.0)</text>
   <g filter="url(#shadow)">
-    <rect x="1148" y="644" width="352" height="114" rx="8" fill="#FFFFFF" stroke="#FACC15" stroke-width="1.5" stroke-dasharray="4,3"/>
-    <text x="1164" y="670" font-size="13" font-weight="bold" fill="#0F172A">Installment Repayment Service</text>
-    <text x="1164" y="690" font-size="11" fill="#475569">• Dedicated installment_payments table</text>
-    <text x="1164" y="708" font-size="11" fill="#475569">• Records monthly principal &amp; interest paid</text>
-    <text x="1164" y="726" font-size="11" fill="#475569">• Atomically restores customers.total_used_limit</text>
-    <text x="1164" y="744" font-size="11" fill="#A16207">• Plug-in ready via MySQL Primary FK</text>
+    <rect x="1148" y="644" width="352" height="114" rx="8" fill="#FFFFFF" stroke="#14B8A6" stroke-width="1.5"/>
+    <text x="1164" y="670" font-size="13" font-weight="bold" fill="#0F172A">Sequential Repayment &amp; Limit Restoration</text>
+    <text x="1164" y="690" font-size="11" fill="#475569">• Table: installment_payments (UNIQUE tx+no)</text>
+    <text x="1164" y="708" font-size="11" fill="#475569">• Strict sequential order (1 → 2 → ... → tenor)</text>
+    <text x="1164" y="726" font-size="11" fill="#475569">• Atomically restores total_used_limit (principal)</text>
+    <text x="1164" y="744" font-size="11" fill="#0F766E">• Same single-row lock order → Zero Deadlock</text>
   </g>
 
   <!-- ARROWS -->
@@ -202,8 +202,8 @@
   <line x1="870" y1="600" x2="870" y2="568" stroke="#64748B" stroke-width="1.8" stroke-dasharray="4,3" marker-end="url(#arrow-dashed)"/>
   <text x="588" y="588" font-size="10.5" fill="#475569">Metrics / Logs</text>
   <text x="880" y="588" font-size="10.5" fill="#475569">CI/CD Deploy</text>
-  <!-- Future Service -> Primary/Data -->
-  <line x1="1324" y1="600" x2="1324" y2="568" stroke="#A16207" stroke-width="1.8" stroke-dasharray="4,3" marker-end="url(#arrow-dashed)"/>
+  <!-- Repayment Engine -> Primary/Data -->
+  <line x1="1324" y1="600" x2="1324" y2="568" stroke="#0F766E" stroke-width="2" marker-end="url(#arrow)"/>
 
   <!-- Footer Legend -->
   <rect x="24" y="796" width="1492" height="44" rx="8" fill="#E2E8F0"/>

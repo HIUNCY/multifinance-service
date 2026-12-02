@@ -29,8 +29,8 @@ flowchart LR
         CICD["GitHub Actions CI/CD<br/>(Git Flow -> vet/race/build -> Rolling Deploy)"]
     end
 
-    subgraph Future["Future Extension (Out of Current Scope)"]
-        REPAY["Installment Repayment Service<br/>(Restores total_used_limit on Payment)"]
+    subgraph CreditLifecycle["Credit Lifecycle Engine (Active in v1.1.0)"]
+        REPAY["Installment Repayment Engine<br/>Sequential Payment (1..tenor) + Idempotency<br/>Atomically Restores total_used_limit by principal_paid"]
     end
 
     WEB & ECOM & DEALER & ADMIN -->|HTTPS / JWT + Idempotency-Key| WAF
@@ -43,4 +43,5 @@ flowchart LR
     API1 & API2 -->|Scrape /metrics| PROM
     API1 & API2 -->|JSON stdout| LOGS
     CICD -.->|Immutable Docker Image| Compute
-    REPAY -.->|Future Integration| DBPrimary
+    API1 & API2 --> REPAY
+    REPAY -->|Same Single-Row Lock Order| DBPrimary

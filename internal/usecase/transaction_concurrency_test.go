@@ -18,33 +18,41 @@ import (
 type memTxContextKey struct{}
 
 type memTxSession struct {
-	lockedCustomers  []uint64
-	lockedSet        map[uint64]struct{}
-	pendingUsedDelta map[uint64]decimal.Decimal
-	pendingTxs       []*domain.Transaction
+	lockedCustomers     []uint64
+	lockedSet           map[uint64]struct{}
+	pendingUsedDelta    map[uint64]decimal.Decimal
+	pendingTxs          []*domain.Transaction
+	pendingInstallments []*domain.InstallmentPayment
 }
 
 // inMemoryInnoDBStore simulates MySQL InnoDB ACID transactions with per-row exclusive locks
 // (SELECT ... FOR UPDATE on customers.id) so concurrent tests prove zero race conditions and zero overspending.
 type inMemoryInnoDBStore struct {
-	metaMu        sync.Mutex
-	rowLocks      map[uint64]*sync.Mutex
-	customers     map[uint64]*domain.Customer
-	limits        map[uint64]map[uint8]decimal.Decimal
-	byContract    map[string]*domain.Transaction
-	byIdempotency map[string]*domain.Transaction
-	commitOrder   []domain.Transaction
-	nextTxID      uint64
+	metaMu             sync.Mutex
+	rowLocks           map[uint64]*sync.Mutex
+	customers          map[uint64]*domain.Customer
+	limits             map[uint64]map[uint8]decimal.Decimal
+	byContract         map[string]*domain.Transaction
+	byIdempotency      map[string]*domain.Transaction
+	commitOrder        []domain.Transaction
+	nextTxID           uint64
+	installmentsByIdem map[string]*domain.InstallmentPayment
+	installmentsByTx   map[uint64][]domain.InstallmentPayment
+	installmentOrder   []domain.InstallmentPayment
+	nextInstallmentID  uint64
 }
 
 func newInMemoryInnoDBStore() *inMemoryInnoDBStore {
 	s := &inMemoryInnoDBStore{
-		rowLocks:      make(map[uint64]*sync.Mutex),
-		customers:     make(map[uint64]*domain.Customer),
-		limits:        make(map[uint64]map[uint8]decimal.Decimal),
-		byContract:    make(map[string]*domain.Transaction),
-		byIdempotency: make(map[string]*domain.Transaction),
-		nextTxID:      1,
+		rowLocks:           make(map[uint64]*sync.Mutex),
+		customers:          make(map[uint64]*domain.Customer),
+		limits:             make(map[uint64]map[uint8]decimal.Decimal),
+		byContract:         make(map[string]*domain.Transaction),
+		byIdempotency:      make(map[string]*domain.Transaction),
+		nextTxID:           1,
+		installmentsByIdem: make(map[string]*domain.InstallmentPayment),
+		installmentsByTx:   make(map[uint64][]domain.InstallmentPayment),
+		nextInstallmentID:  1,
 	}
 
 	// Seed Budi & Annisa matching study_case.md
@@ -114,21 +122,49 @@ func (s *inMemoryInnoDBStore) WithTx(ctx context.Context, fn func(ctx context.Co
 
 	// Commit atomically before releasing row locks.
 	s.metaMu.Lock()
-	for cid, delta := range sess.pendingUsedDelta {
-		s.customers[cid].TotalUsedLimit = s.customers[cid].TotalUsedLimit.Add(delta)
-	}
 	for _, tx := range sess.pendingTxs {
 		if _, dup := s.byIdempotency[tx.IdempotencyKey]; dup {
 			s.metaMu.Unlock()
 			s.releaseLocks(sess)
 			return domain.ErrDuplicateIdempotencyKey
 		}
+	}
+	for _, p := range sess.pendingInstallments {
+		if _, dup := s.installmentsByIdem[p.IdempotencyKey]; dup {
+			s.metaMu.Unlock()
+			s.releaseLocks(sess)
+			return domain.ErrDuplicateIdempotencyKey
+		}
+		for _, existing := range s.installmentsByTx[p.TransactionID] {
+			if existing.InstallmentNumber == p.InstallmentNumber {
+				s.metaMu.Unlock()
+				s.releaseLocks(sess)
+				return domain.ErrInstallmentAlreadyPaid
+			}
+		}
+	}
+	for cid, delta := range sess.pendingUsedDelta {
+		updated := s.customers[cid].TotalUsedLimit.Add(delta)
+		if updated.IsNegative() {
+			updated = decimal.Zero
+		}
+		s.customers[cid].TotalUsedLimit = updated
+	}
+	for _, tx := range sess.pendingTxs {
 		tx.ID = s.nextTxID
 		s.nextTxID++
 		cp := *tx
 		s.byContract[cp.ContractNumber] = &cp
 		s.byIdempotency[cp.IdempotencyKey] = &cp
 		s.commitOrder = append(s.commitOrder, cp)
+	}
+	for _, p := range sess.pendingInstallments {
+		p.ID = s.nextInstallmentID
+		s.nextInstallmentID++
+		cp := *p
+		s.installmentsByIdem[cp.IdempotencyKey] = &cp
+		s.installmentsByTx[cp.TransactionID] = append(s.installmentsByTx[cp.TransactionID], cp)
+		s.installmentOrder = append(s.installmentOrder, cp)
 	}
 	s.metaMu.Unlock()
 
@@ -225,6 +261,10 @@ func (r *memCustomerRepo) AddUsedLimit(ctx context.Context, customerID uint64, d
 	}
 	c.TotalUsedLimit = c.TotalUsedLimit.Add(delta)
 	return nil
+}
+
+func (r *memCustomerRepo) RestoreUsedLimit(ctx context.Context, customerID uint64, amount decimal.Decimal) error {
+	return r.AddUsedLimit(ctx, customerID, amount.Neg())
 }
 
 // --- domain.LimitRepository ---

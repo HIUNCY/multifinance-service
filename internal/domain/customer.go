@@ -50,4 +50,5 @@ type CustomerRepository interface {
 	UpdateProfile(ctx context.Context, customer *Customer) error
 	UpdateDocumentURL(ctx context.Context, customerID uint64, docType DocumentType, url string) error
 	AddUsedLimit(ctx context.Context, customerID uint64, delta decimal.Decimal) error
+	RestoreUsedLimit(ctx context.Context, customerID uint64, amount decimal.Decimal) error
 }

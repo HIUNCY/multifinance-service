@@ -85,11 +85,13 @@ func main() {
 	customerRepo := mysqlrepo.NewCustomerRepository(db)
 	limitRepo := mysqlrepo.NewLimitRepository(db)
 	txRepo := mysqlrepo.NewTransactionRepository(db)
+	installmentRepo := mysqlrepo.NewInstallmentRepository(db)
 
 	// Usecases
 	authUC := usecase.NewAuthUsecase(userRepo, txManager, passwordHasher, piiCipher, jwtManager, log)
 	customerUC := usecase.NewCustomerUsecase(customerRepo, limitRepo, txManager, piiCipher, fileStorage, log)
 	txUC := usecase.NewTransactionUsecase(customerRepo, limitRepo, txRepo, txManager, appMetrics, log)
+	installmentUC := usecase.NewInstallmentUsecase(customerRepo, txRepo, installmentRepo, txManager, appMetrics, log)
 
 	// HTTP Delivery
 	router := httpdelivery.NewRouter(httpdelivery.RouterDeps{
@@ -101,6 +103,7 @@ func main() {
 		AuthHandler:        handler.NewAuthHandler(authUC),
 		CustomerHandler:    handler.NewCustomerHandler(customerUC),
 		TransactionHandler: handler.NewTransactionHandler(txUC),
+		InstallmentHandler: handler.NewInstallmentHandler(installmentUC),
 	})
 
 	srv := &http.Server{
