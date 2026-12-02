@@ -17,11 +17,12 @@ import (
 // RouterDeps holds dependencies wired into the HTTP router.
 // Additional handlers and middlewares will be added in subsequent feature branches.
 type RouterDeps struct {
-	Config          *config.Config
-	Logger          *slog.Logger
-	TokenVerifier   middleware.TokenVerifier
-	AuthHandler     *handler.AuthHandler
-	CustomerHandler *handler.CustomerHandler
+	Config             *config.Config
+	Logger             *slog.Logger
+	TokenVerifier      middleware.TokenVerifier
+	AuthHandler        *handler.AuthHandler
+	CustomerHandler    *handler.CustomerHandler
+	TransactionHandler *handler.TransactionHandler
 }
 
 // NewRouter constructs the Gin HTTP engine with hardened OWASP middlewares and API routes.
@@ -103,6 +104,16 @@ func NewRouter(deps RouterDeps) *gin.Engine {
 			middleware.RequireRoles(domain.RoleAdmin),
 			deps.CustomerHandler.SetLimits,
 		)
+	}
+
+	if deps.TokenVerifier != nil && deps.TransactionHandler != nil {
+		transactions := v1.Group("/transactions",
+			middleware.AuthRequired(deps.TokenVerifier),
+			middleware.RequireRoles(domain.RoleCustomer, domain.RolePartner, domain.RoleAdmin),
+		)
+		transactions.POST("", deps.TransactionHandler.Create)
+		transactions.GET("", deps.TransactionHandler.List)
+		transactions.GET("/:contract_number", deps.TransactionHandler.GetByContractNumber)
 	}
 
 	return engine
