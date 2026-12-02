@@ -240,7 +240,7 @@ Response (`201 Created` untuk pembayaran baru; `200 OK` + header `Idempotency-Re
 ```json
 {
   "success": true,
-  "message": "installment payment recorded",
+  "message": "installment payment recorded successfully",
   "data": {
     "contract_number": "XYZ-20261202-B725A6F9",
     "contract_status": "ACTIVE",

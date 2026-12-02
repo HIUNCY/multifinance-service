@@ -3,6 +3,21 @@
 All notable changes to **PT XYZ Multifinance Service** are documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/) and follows **Git Flow** (`master`, `develop`, `feature/*`, `release/*`).
 
+## [v1.1.0] - 2026-12-02
+
+### Added
+- **Installment Repayment & Atomic Limit Restoration Engine:**
+  - Versioned migration (`migrations/000002_create_installment_payments.{up,down}.sql`) and active `installment_payments` table in `sql/schema_and_seed.sql` with `UNIQUE (transaction_id, installment_number)`, `UNIQUE (idempotency_key)`, strict `DECIMAL(15,2)` / `CHECK` constraints, and actor audit trail (`created_by_user_id`).
+  - Domain entities (`InstallmentPayment`, `InstallmentSummary`, `ContractStatus`), sentinel errors (`ErrInstallmentAlreadyPaid`, `ErrContractAlreadyPaidOff`), and `sqlx` repositories (`InstallmentRepository` + `CustomerRepository.RestoreUsedLimit` using `GREATEST(0.00, total_used_limit - ?)`).
+  - ACID `InstallmentUsecase` (`PayInstallment` & `GetSummary`): enforces strict sequential repayment (`1 -> 2 -> ... -> tenor_months`), overpayment guards, exact final-installment settlement (`PAID_OFF`), pro-rata restoration of `customers.total_used_limit` by `principal_paid` only (`interest_paid` excluded), and identical single-row `SELECT ... FROM customers WHERE id = ? FOR UPDATE` lock ordering to eliminate deadlocks with concurrent borrowing.
+  - REST endpoints `POST /api/v1/transactions/:contract_number/installments` (mandatory `Idempotency-Key` with replay `200 OK` + `Idempotency-Replayed: true`) and `GET /api/v1/transactions/:contract_number/installments` with multi-role RBAC (`CUSTOMER` self anti-IDOR, `PARTNER`, `ADMIN`).
+  - Prometheus counter `multifinance_installment_payments_total{status}` exposed on `/metrics`.
+- **Concurrency & Live E2E Proof:**
+  - Added 3 parallel race-detector concurrency tests in `internal/usecase/installment_concurrency_test.go` (duplicate installment burst, idempotent replay burst, and mixed concurrent borrowing + repayment on the same customer), bringing the total concurrency suite to 7 race-free scenarios verified across 10x `-race` runs and live MySQL 8.0 Docker Compose burst testing.
+
+### Changed
+- Promoted `installment_payments` and the *Installment Repayment Engine* from *Future Extension* to active implemented components across `docs/diagrams/erd.{mmd,svg,png}`, `docs/diagrams/architecture.{mmd,svg,png}`, `docs/architecture.md`, `docs/database.md`, `docs/api.md`, and `README.md`.
+
 ## [v1.0.0] - 2026-12-02
 
 ### Added
