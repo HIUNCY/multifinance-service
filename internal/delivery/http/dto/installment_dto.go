@@ -11,9 +11,9 @@ import (
 
 // PayInstallmentRequest defines the JSON payload for POST /api/v1/transactions/:contract_number/installments.
 type PayInstallmentRequest struct {
-	InstallmentNumber uint8            `json:"installment_number" binding:"required,min=1,max=6"`
-	PrincipalPaid     *decimal.Decimal `json:"principal_paid" binding:"required"`
-	InterestPaid      *decimal.Decimal `json:"interest_paid" binding:"required"`
+	InstallmentNumber uint8            `json:"installment_number" binding:"required,min=1,max=6" example:"1"`
+	PrincipalPaid     *decimal.Decimal `json:"principal_paid" binding:"required" swaggertype:"string" example:"75000.00"`
+	InterestPaid      *decimal.Decimal `json:"interest_paid" binding:"required" swaggertype:"string" example:"2500.00"`
 }
 
 // InstallmentPaymentResponse represents a single recorded installment payment.

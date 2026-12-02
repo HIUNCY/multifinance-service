@@ -1,0 +1,1646 @@
+{
+    "schemes": [
+        "http",
+        "https"
+    ],
+    "swagger": "2.0",
+    "info": {
+        "description": "Backend REST API untuk sistem pembiayaan konsumen PT XYZ Multifinance (White Goods, Motor, Mobil).\nMendukung limit kredit lintas tenor (`available(t) = max(0, limit(t) - total_used_limit)`), pemotongan OTR-only, pembayaran cicilan sekuensial dengan pemulihan limit pro-rata atomik, locking ACID (`SELECT ... FOR UPDATE`), `Idempotency-Key`, RBAC multi-role (`CUSTOMER`, `PARTNER`, `ADMIN`), dan kontrol keamanan OWASP Top 10.\n\n**Akun Demo Seed (`sql/schema_and_seed.sql`):**\n- `CUSTOMER` (Budi, id=1): `budi@example.com` / `Budi@123456`\n- `CUSTOMER` (Annisa, id=2): `annisa@example.com` / `Annisa@123456`\n- `PARTNER`: `partner.dealer@xyzmultifinance.co.id` / `Partner@123456`\n- `ADMIN`: `admin@xyzmultifinance.co.id` / `Admin@123456`",
+        "title": "PT XYZ Multifinance Service API",
+        "contact": {},
+        "version": "1.2.0"
+    },
+    "basePath": "/",
+    "paths": {
+        "/api/v1/auth/login": {
+            "post": {
+                "description": "Mengautentikasi akun (`CUSTOMER`, `PARTNER`, atau `ADMIN`) dan mengembalikan token JWT HS256. Gunakan token pada tombol **Authorize** dengan format `Bearer \u003caccess_token\u003e`.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Login \u0026 dapatkan JWT Bearer token",
+                "parameters": [
+                    {
+                        "description": "Kredensial login",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.LoginRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SwaggerLoginEnvelope"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SwaggerErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SwaggerErrorResponse"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SwaggerErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/auth/register": {
+            "post": {
+                "description": "Membuat akun `users` (role `CUSTOMER`, bcrypt cost 12) dan profil `customers` (NIK terenkripsi AES-256-GCM + HMAC blind index) secara atomik dalam satu transaksi ACID.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Registrasi akun konsumen baru",
+                "parameters": [
+                    {
+                        "description": "Payload registrasi konsumen",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.RegisterRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SwaggerRegisterEnvelope"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SwaggerErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SwaggerErrorResponse"
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SwaggerErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/customers/{id}": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Mengembalikan profil konsumen beserta `total_used_limit`. Role `CUSTOMER` hanya dapat mengakses profil sendiri (anti-IDOR); `PARTNER` menerima NIK ter-mask (`3171********0001`); `ADMIN` dan pemilik akun menerima NIK penuh.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Customers \u0026 Limits"
+                ],
+                "summary": "Ambil profil konsumen",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "example": 1,
+                        "description": "Customer ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SwaggerCustomerProfileEnvelope"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SwaggerErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SwaggerErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SwaggerErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SwaggerErrorResponse"
+                        }
+                    }
+                }
+            },
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Memperbarui nama, tempat/tanggal lahir, gaji, dan URL dokumen konsumen. Diizinkan untuk `CUSTOMER` (pemilik sendiri) dan `ADMIN`.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Customers \u0026 Limits"
+                ],
+                "summary": "Perbarui profil konsumen",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "example": 1,
+                        "description": "Customer ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Payload pembaruan profil",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.UpdateCustomerRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SwaggerCustomerProfileEnvelope"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SwaggerErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SwaggerErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SwaggerErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SwaggerErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/customers/{id}/documents": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Mengunggah file gambar JPEG/PNG/WebP (maks 5 MB, divalidasi dengan magic bytes \u0026 disimpan dengan UUID filename permission 0600). Diizinkan untuk `CUSTOMER` (pemilik sendiri) dan `ADMIN`.",
+                "consumes": [
+                    "multipart/form-data"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Customers \u0026 Limits"
+                ],
+                "summary": "Upload foto KTP atau Selfie konsumen",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "example": 1,
+                        "description": "Customer ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "enum": [
+                            "ktp",
+                            "selfie"
+                        ],
+                        "type": "string",
+                        "description": "Tipe dokumen (`ktp` atau `selfie`)",
+                        "name": "type",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "file",
+                        "description": "File gambar KTP/Selfie (JPEG/PNG/WebP, maks 5MB)",
+                        "name": "file",
+                        "in": "formData",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SwaggerUploadDocumentEnvelope"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SwaggerErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SwaggerErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SwaggerErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SwaggerErrorResponse"
+                        }
+                    },
+                    "413": {
+                        "description": "Request Entity Too Large",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SwaggerErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/customers/{id}/limits": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Menampilkan `total_used_limit` serta plafon \u0026 `available_limit(t) = max(0, limit(t) - total_used_limit)` untuk setiap tenor (`1, 2, 3, 6` bulan). Diizinkan untuk `CUSTOMER` (self), `PARTNER`, dan `ADMIN`.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Customers \u0026 Limits"
+                ],
+                "summary": "Cek plafon \u0026 sisa limit lintas tenor",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "example": 1,
+                        "description": "Customer ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SwaggerCustomerLimitsEnvelope"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SwaggerErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SwaggerErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SwaggerErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SwaggerErrorResponse"
+                        }
+                    }
+                }
+            },
+            "put": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Menambah atau memperbarui plafon limit konsumen pada tenor `1, 2, 3, 6` bulan secara atomik. Hanya dapat dipanggil oleh role `ADMIN`.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Customers \u0026 Limits"
+                ],
+                "summary": "Atur/upsert plafon limit per tenor (ADMIN only)",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "example": 1,
+                        "description": "Customer ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Daftar plafon tenor",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.SetCustomerLimitsRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SwaggerCustomerLimitsEnvelope"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SwaggerErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SwaggerErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SwaggerErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SwaggerErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/transactions": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Menampilkan riwayat kontrak transaksi terbaru. Role `CUSTOMER` otomatis terbatas pada akun sendiri; `PARTNER` dan `ADMIN` dapat memfilter berdasarkan `customer_id`.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Transactions"
+                ],
+                "summary": "Daftar kontrak pembiayaan (paginated)",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "example": 1,
+                        "description": "Filter Customer ID (wajib untuk PARTNER/ADMIN)",
+                        "name": "customer_id",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "default": 1,
+                        "description": "Nomor halaman (default 1)",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "default": 20,
+                        "description": "Jumlah item per halaman (default 20)",
+                        "name": "page_size",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SwaggerTransactionListEnvelope"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SwaggerErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SwaggerErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SwaggerErrorResponse"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Mencatat kontrak pembiayaan dan memotong `customers.total_used_limit` sebesar `otr` secara atomik dengan single-row lock `SELECT ... FOR UPDATE`. Wajib menyertakan header `Idempotency-Key`; retry dengan key sama mengembalikan `200 OK` + header `Idempotency-Replayed: true`. Role `PARTNER`/`ADMIN` menyertakan `customer_id` target; `CUSTOMER` selalu memakai akun sendiri.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Transactions"
+                ],
+                "summary": "Buat transaksi pembiayaan baru (ACID concurrent-safe)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "example": "order-budi-20261202-001",
+                        "description": "Kunci idempoten unik (maks 128 karakter)",
+                        "name": "Idempotency-Key",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "description": "Payload transaksi pembiayaan",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.CreateTransactionRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Idempotent replay (disertai header Idempotency-Replayed: true)",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SwaggerTransactionEnvelope"
+                        }
+                    },
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SwaggerTransactionEnvelope"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SwaggerErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SwaggerErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SwaggerErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SwaggerErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SwaggerErrorResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "Insufficient credit limit",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SwaggerErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/transactions/{contract_number}": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Mengembalikan detail kontrak berdasarkan `contract_number`. Role `CUSTOMER` hanya dapat melihat kontrak miliknya sendiri (anti-IDOR).",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Transactions"
+                ],
+                "summary": "Detail satu kontrak pembiayaan",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Nomor kontrak (mis. XYZ-20261202-B725A6F9)",
+                        "name": "contract_number",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SwaggerTransactionEnvelope"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SwaggerErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SwaggerErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SwaggerErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SwaggerErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/transactions/{contract_number}/installments": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Menampilkan status kontrak (`ACTIVE`/`PAID_OFF`), jumlah cicilan terbayar/tersisa, sisa pokok (`remaining_principal`), dan daftar riwayat pembayaran cicilan. Role `CUSTOMER` hanya dapat mengakses kontrak sendiri (anti-IDOR).",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Installments"
+                ],
+                "summary": "Ringkasan pelunasan \u0026 riwayat pembayaran cicilan",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Nomor kontrak pembiayaan",
+                        "name": "contract_number",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SwaggerInstallmentSummaryEnvelope"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SwaggerErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SwaggerErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SwaggerErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SwaggerErrorResponse"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Mencatat pembayaran cicilan berurutan (`1 -\u003e 2 -\u003e ... -\u003e tenor_months`) dan secara atomik mengurangi `customers.total_used_limit` sebesar `principal_paid` (`interest_paid` tidak memulihkan limit). Cicilan terakhir wajib melunasi tepat sisa pokok (`remaining_principal`) sehingga kontrak menjadi `PAID_OFF`. Wajib menyertakan header `Idempotency-Key`.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Installments"
+                ],
+                "summary": "Catat pembayaran cicilan \u0026 pulihkan limit pro-rata",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Nomor kontrak pembiayaan",
+                        "name": "contract_number",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "example": "pay-budi-20261202-inst-1",
+                        "description": "Kunci idempoten unik (maks 128 karakter)",
+                        "name": "Idempotency-Key",
+                        "in": "header",
+                        "required": true
+                    },
+                    {
+                        "description": "Payload pembayaran cicilan",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.PayInstallmentRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Idempotent replay (disertai header Idempotency-Replayed: true)",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SwaggerPayInstallmentEnvelope"
+                        }
+                    },
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SwaggerPayInstallmentEnvelope"
+                        }
+                    },
+                    "400": {
+                        "description": "Urutan cicilan salah, overpayment, atau cicilan akhir tidak tepat melunasi sisa pokok",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SwaggerErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SwaggerErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SwaggerErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SwaggerErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "Cicilan sudah dibayar, kontrak sudah PAID_OFF, atau konflik Idempotency-Key",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SwaggerErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/healthz": {
+            "get": {
+                "description": "Memeriksa apakah proses HTTP server masih aktif (Kubernetes/Docker/LB liveness probe).",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Health"
+                ],
+                "summary": "Liveness probe",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SwaggerLivenessResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/readyz": {
+            "get": {
+                "description": "Memverifikasi kesiapan layanan beserta konektivitas MySQL 8.0 dalam batas waktu 2 detik.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Health"
+                ],
+                "summary": "Readiness probe (MySQL ping)",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SwaggerReadinessResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/dto.SwaggerReadinessResponse"
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "definitions": {
+        "domain.Channel": {
+            "type": "string",
+            "enum": [
+                "WEB",
+                "ECOMMERCE",
+                "DEALER"
+            ],
+            "x-enum-varnames": [
+                "ChannelWeb",
+                "ChannelEcommerce",
+                "ChannelDealer"
+            ]
+        },
+        "domain.ContractStatus": {
+            "type": "string",
+            "enum": [
+                "ACTIVE",
+                "PAID_OFF"
+            ],
+            "x-enum-varnames": [
+                "ContractStatusActive",
+                "ContractStatusPaidOff"
+            ]
+        },
+        "domain.DocumentType": {
+            "type": "string",
+            "enum": [
+                "ktp",
+                "selfie"
+            ],
+            "x-enum-varnames": [
+                "DocumentTypeKTP",
+                "DocumentTypeSelfie"
+            ]
+        },
+        "domain.Role": {
+            "type": "string",
+            "enum": [
+                "CUSTOMER",
+                "PARTNER",
+                "ADMIN"
+            ],
+            "x-enum-varnames": [
+                "RoleCustomer",
+                "RolePartner",
+                "RoleAdmin"
+            ]
+        },
+        "dto.CreateTransactionRequest": {
+            "type": "object",
+            "required": [
+                "admin_fee",
+                "asset_name",
+                "channel",
+                "installment_amount",
+                "interest_amount",
+                "otr",
+                "tenor_months"
+            ],
+            "properties": {
+                "admin_fee": {
+                    "type": "string",
+                    "example": "15000.00"
+                },
+                "asset_name": {
+                    "type": "string",
+                    "maxLength": 255,
+                    "example": "Kulkas 2 Pintu"
+                },
+                "channel": {
+                    "enum": [
+                        "WEB",
+                        "ECOMMERCE",
+                        "DEALER"
+                    ],
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/domain.Channel"
+                        }
+                    ],
+                    "example": "ECOMMERCE"
+                },
+                "customer_id": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "installment_amount": {
+                    "type": "string",
+                    "example": "85000.00"
+                },
+                "interest_amount": {
+                    "type": "string",
+                    "example": "5000.00"
+                },
+                "otr": {
+                    "type": "string",
+                    "example": "150000.00"
+                },
+                "tenor_months": {
+                    "type": "integer",
+                    "enum": [
+                        1,
+                        2,
+                        3,
+                        6
+                    ],
+                    "example": 2
+                }
+            }
+        },
+        "dto.CustomerLimitsResponse": {
+            "type": "object",
+            "properties": {
+                "customer_id": {
+                    "type": "integer"
+                },
+                "tenors": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.TenorLimitResponse"
+                    }
+                },
+                "total_used_limit": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.CustomerProfileResponse": {
+            "type": "object",
+            "properties": {
+                "birth_date": {
+                    "type": "string"
+                },
+                "birth_place": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "full_name": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "ktp_photo_url": {
+                    "type": "string"
+                },
+                "legal_name": {
+                    "type": "string"
+                },
+                "nik": {
+                    "type": "string"
+                },
+                "salary": {
+                    "type": "string"
+                },
+                "selfie_photo_url": {
+                    "type": "string"
+                },
+                "total_used_limit": {
+                    "type": "string"
+                },
+                "updated_at": {
+                    "type": "string"
+                },
+                "user_id": {
+                    "type": "integer"
+                }
+            }
+        },
+        "dto.InstallmentPaymentResponse": {
+            "type": "object",
+            "properties": {
+                "created_by_user_id": {
+                    "type": "integer"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "idempotency_key": {
+                    "type": "string"
+                },
+                "installment_number": {
+                    "type": "integer"
+                },
+                "interest_paid": {
+                    "type": "string"
+                },
+                "paid_at": {
+                    "type": "string"
+                },
+                "principal_paid": {
+                    "type": "string"
+                },
+                "transaction_id": {
+                    "type": "integer"
+                }
+            }
+        },
+        "dto.InstallmentSummaryResponse": {
+            "type": "object",
+            "properties": {
+                "contract_number": {
+                    "type": "string"
+                },
+                "customer_id": {
+                    "type": "integer"
+                },
+                "otr": {
+                    "type": "string"
+                },
+                "paid_installments": {
+                    "type": "integer"
+                },
+                "payments": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.InstallmentPaymentResponse"
+                    }
+                },
+                "remaining_installments": {
+                    "type": "integer"
+                },
+                "remaining_principal": {
+                    "type": "string"
+                },
+                "status": {
+                    "$ref": "#/definitions/domain.ContractStatus"
+                },
+                "tenor_months": {
+                    "type": "integer"
+                },
+                "total_principal_paid": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.LoginRequest": {
+            "type": "object",
+            "required": [
+                "email",
+                "password"
+            ],
+            "properties": {
+                "email": {
+                    "type": "string",
+                    "example": "budi@example.com"
+                },
+                "password": {
+                    "type": "string",
+                    "example": "Budi@123456"
+                }
+            }
+        },
+        "dto.LoginResponse": {
+            "type": "object",
+            "properties": {
+                "access_token": {
+                    "type": "string"
+                },
+                "customer_id": {
+                    "type": "integer"
+                },
+                "expires_in": {
+                    "type": "integer"
+                },
+                "role": {
+                    "$ref": "#/definitions/domain.Role"
+                },
+                "token_type": {
+                    "type": "string"
+                },
+                "user_id": {
+                    "type": "integer"
+                }
+            }
+        },
+        "dto.PaginationMeta": {
+            "type": "object",
+            "properties": {
+                "page": {
+                    "type": "integer"
+                },
+                "page_size": {
+                    "type": "integer"
+                },
+                "total_items": {
+                    "type": "integer"
+                },
+                "total_pages": {
+                    "type": "integer"
+                }
+            }
+        },
+        "dto.PayInstallmentRequest": {
+            "type": "object",
+            "required": [
+                "installment_number",
+                "interest_paid",
+                "principal_paid"
+            ],
+            "properties": {
+                "installment_number": {
+                    "type": "integer",
+                    "maximum": 6,
+                    "minimum": 1,
+                    "example": 1
+                },
+                "interest_paid": {
+                    "type": "string",
+                    "example": "2500.00"
+                },
+                "principal_paid": {
+                    "type": "string",
+                    "example": "75000.00"
+                }
+            }
+        },
+        "dto.PayInstallmentResponse": {
+            "type": "object",
+            "properties": {
+                "contract_number": {
+                    "type": "string"
+                },
+                "contract_status": {
+                    "$ref": "#/definitions/domain.ContractStatus"
+                },
+                "payment": {
+                    "$ref": "#/definitions/dto.InstallmentPaymentResponse"
+                },
+                "remaining_installments": {
+                    "type": "integer"
+                },
+                "remaining_principal": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.RegisterRequest": {
+            "type": "object",
+            "required": [
+                "birth_date",
+                "birth_place",
+                "email",
+                "full_name",
+                "legal_name",
+                "nik",
+                "password",
+                "salary"
+            ],
+            "properties": {
+                "birth_date": {
+                    "type": "string",
+                    "example": "1995-08-17"
+                },
+                "birth_place": {
+                    "type": "string",
+                    "maxLength": 150,
+                    "example": "Surabaya"
+                },
+                "email": {
+                    "type": "string",
+                    "maxLength": 255,
+                    "example": "siti@example.com"
+                },
+                "full_name": {
+                    "type": "string",
+                    "maxLength": 255,
+                    "example": "Siti"
+                },
+                "ktp_photo_url": {
+                    "type": "string",
+                    "maxLength": 512
+                },
+                "legal_name": {
+                    "type": "string",
+                    "maxLength": 255,
+                    "example": "SITI AMINAH"
+                },
+                "nik": {
+                    "type": "string",
+                    "example": "3171011405950099"
+                },
+                "password": {
+                    "type": "string",
+                    "maxLength": 72,
+                    "minLength": 8,
+                    "example": "StrongPassword123!"
+                },
+                "salary": {
+                    "type": "string",
+                    "example": "9500000.00"
+                },
+                "selfie_photo_url": {
+                    "type": "string",
+                    "maxLength": 512
+                }
+            }
+        },
+        "dto.RegisterResponse": {
+            "type": "object",
+            "properties": {
+                "customer_id": {
+                    "type": "integer"
+                },
+                "email": {
+                    "type": "string"
+                },
+                "full_name": {
+                    "type": "string"
+                },
+                "role": {
+                    "$ref": "#/definitions/domain.Role"
+                },
+                "user_id": {
+                    "type": "integer"
+                }
+            }
+        },
+        "dto.SetCustomerLimitsRequest": {
+            "type": "object",
+            "required": [
+                "limits"
+            ],
+            "properties": {
+                "limits": {
+                    "type": "array",
+                    "maxItems": 4,
+                    "minItems": 1,
+                    "items": {
+                        "$ref": "#/definitions/dto.TenorLimitItemRequest"
+                    }
+                }
+            }
+        },
+        "dto.SwaggerCustomerLimitsEnvelope": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/dto.CustomerLimitsResponse"
+                },
+                "message": {
+                    "type": "string",
+                    "example": "customer limits retrieved"
+                },
+                "success": {
+                    "type": "boolean",
+                    "example": true
+                }
+            }
+        },
+        "dto.SwaggerCustomerProfileEnvelope": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/dto.CustomerProfileResponse"
+                },
+                "message": {
+                    "type": "string",
+                    "example": "customer profile retrieved"
+                },
+                "success": {
+                    "type": "boolean",
+                    "example": true
+                }
+            }
+        },
+        "dto.SwaggerErrorResponse": {
+            "type": "object",
+            "properties": {
+                "message": {
+                    "type": "string",
+                    "example": "invalid request payload"
+                },
+                "success": {
+                    "type": "boolean",
+                    "example": false
+                }
+            }
+        },
+        "dto.SwaggerInstallmentSummaryEnvelope": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/dto.InstallmentSummaryResponse"
+                },
+                "message": {
+                    "type": "string",
+                    "example": "installment summary retrieved"
+                },
+                "success": {
+                    "type": "boolean",
+                    "example": true
+                }
+            }
+        },
+        "dto.SwaggerLivenessResponse": {
+            "type": "object",
+            "properties": {
+                "service": {
+                    "type": "string",
+                    "example": "multifinance-service"
+                },
+                "status": {
+                    "type": "string",
+                    "example": "ok"
+                }
+            }
+        },
+        "dto.SwaggerLoginEnvelope": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/dto.LoginResponse"
+                },
+                "message": {
+                    "type": "string",
+                    "example": "login successful"
+                },
+                "success": {
+                    "type": "boolean",
+                    "example": true
+                }
+            }
+        },
+        "dto.SwaggerPayInstallmentEnvelope": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/dto.PayInstallmentResponse"
+                },
+                "message": {
+                    "type": "string",
+                    "example": "installment payment recorded successfully"
+                },
+                "success": {
+                    "type": "boolean",
+                    "example": true
+                }
+            }
+        },
+        "dto.SwaggerReadinessChecks": {
+            "type": "object",
+            "properties": {
+                "mysql": {
+                    "type": "string",
+                    "example": "up"
+                }
+            }
+        },
+        "dto.SwaggerReadinessResponse": {
+            "type": "object",
+            "properties": {
+                "checks": {
+                    "$ref": "#/definitions/dto.SwaggerReadinessChecks"
+                },
+                "status": {
+                    "type": "string",
+                    "example": "ready"
+                }
+            }
+        },
+        "dto.SwaggerRegisterEnvelope": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/dto.RegisterResponse"
+                },
+                "message": {
+                    "type": "string",
+                    "example": "registration successful"
+                },
+                "success": {
+                    "type": "boolean",
+                    "example": true
+                }
+            }
+        },
+        "dto.SwaggerTransactionEnvelope": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/dto.TransactionResponse"
+                },
+                "message": {
+                    "type": "string",
+                    "example": "transaction created successfully"
+                },
+                "success": {
+                    "type": "boolean",
+                    "example": true
+                }
+            }
+        },
+        "dto.SwaggerTransactionListEnvelope": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.TransactionResponse"
+                    }
+                },
+                "message": {
+                    "type": "string",
+                    "example": "transactions retrieved"
+                },
+                "meta": {
+                    "$ref": "#/definitions/dto.PaginationMeta"
+                },
+                "success": {
+                    "type": "boolean",
+                    "example": true
+                }
+            }
+        },
+        "dto.SwaggerUploadDocumentEnvelope": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/dto.UploadDocumentResponse"
+                },
+                "message": {
+                    "type": "string",
+                    "example": "document uploaded successfully"
+                },
+                "success": {
+                    "type": "boolean",
+                    "example": true
+                }
+            }
+        },
+        "dto.TenorLimitItemRequest": {
+            "type": "object",
+            "required": [
+                "limit_amount",
+                "tenor_months"
+            ],
+            "properties": {
+                "limit_amount": {
+                    "type": "string",
+                    "example": "250000.00"
+                },
+                "tenor_months": {
+                    "type": "integer",
+                    "enum": [
+                        1,
+                        2,
+                        3,
+                        6
+                    ],
+                    "example": 2
+                }
+            }
+        },
+        "dto.TenorLimitResponse": {
+            "type": "object",
+            "properties": {
+                "available_limit": {
+                    "type": "string"
+                },
+                "limit_amount": {
+                    "type": "string"
+                },
+                "tenor_months": {
+                    "type": "integer"
+                }
+            }
+        },
+        "dto.TransactionResponse": {
+            "type": "object",
+            "properties": {
+                "admin_fee": {
+                    "type": "string"
+                },
+                "asset_name": {
+                    "type": "string"
+                },
+                "channel": {
+                    "$ref": "#/definitions/domain.Channel"
+                },
+                "contract_number": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "created_by_user_id": {
+                    "type": "integer"
+                },
+                "customer_id": {
+                    "type": "integer"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "idempotency_key": {
+                    "type": "string"
+                },
+                "installment_amount": {
+                    "type": "string"
+                },
+                "interest_amount": {
+                    "type": "string"
+                },
+                "otr": {
+                    "type": "string"
+                },
+                "tenor_months": {
+                    "type": "integer"
+                }
+            }
+        },
+        "dto.UpdateCustomerRequest": {
+            "type": "object",
+            "required": [
+                "birth_date",
+                "birth_place",
+                "full_name",
+                "legal_name",
+                "salary"
+            ],
+            "properties": {
+                "birth_date": {
+                    "type": "string",
+                    "example": "1992-05-14"
+                },
+                "birth_place": {
+                    "type": "string",
+                    "maxLength": 150,
+                    "example": "Jakarta"
+                },
+                "full_name": {
+                    "type": "string",
+                    "maxLength": 255,
+                    "example": "Budi Santoso"
+                },
+                "ktp_photo_url": {
+                    "type": "string",
+                    "maxLength": 512
+                },
+                "legal_name": {
+                    "type": "string",
+                    "maxLength": 255,
+                    "example": "BUDI SANTOSO"
+                },
+                "salary": {
+                    "type": "string",
+                    "example": "8500000.00"
+                },
+                "selfie_photo_url": {
+                    "type": "string",
+                    "maxLength": 512
+                }
+            }
+        },
+        "dto.UploadDocumentResponse": {
+            "type": "object",
+            "properties": {
+                "customer_id": {
+                    "type": "integer"
+                },
+                "type": {
+                    "$ref": "#/definitions/domain.DocumentType"
+                },
+                "url": {
+                    "type": "string"
+                }
+            }
+        }
+    },
+    "securityDefinitions": {
+        "BearerAuth": {
+            "description": "Masukkan token JWT dengan format: `Bearer \u003caccess_token\u003e` (diperoleh dari POST /api/v1/auth/login)",
+            "type": "apiKey",
+            "name": "Authorization",
+            "in": "header"
+        }
+    }
+}

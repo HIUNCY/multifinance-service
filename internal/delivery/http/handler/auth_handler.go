@@ -22,6 +22,18 @@ func NewAuthHandler(authService usecase.AuthService) *AuthHandler {
 }
 
 // Register handles POST /api/v1/auth/register.
+//
+// @Summary      Registrasi akun konsumen baru
+// @Description  Membuat akun `users` (role `CUSTOMER`, bcrypt cost 12) dan profil `customers` (NIK terenkripsi AES-256-GCM + HMAC blind index) secara atomik dalam satu transaksi ACID.
+// @Tags         Auth
+// @Accept       json
+// @Produce      json
+// @Param        request  body      dto.RegisterRequest          true  "Payload registrasi konsumen"
+// @Success      201      {object}  dto.SwaggerRegisterEnvelope
+// @Failure      400      {object}  dto.SwaggerErrorResponse
+// @Failure      409      {object}  dto.SwaggerErrorResponse
+// @Failure      429      {object}  dto.SwaggerErrorResponse
+// @Router       /api/v1/auth/register [post]
 func (h *AuthHandler) Register(c *gin.Context) {
 	var req dto.RegisterRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -68,6 +80,18 @@ func (h *AuthHandler) Register(c *gin.Context) {
 }
 
 // Login handles POST /api/v1/auth/login.
+//
+// @Summary      Login & dapatkan JWT Bearer token
+// @Description  Mengautentikasi akun (`CUSTOMER`, `PARTNER`, atau `ADMIN`) dan mengembalikan token JWT HS256. Gunakan token pada tombol **Authorize** dengan format `Bearer <access_token>`.
+// @Tags         Auth
+// @Accept       json
+// @Produce      json
+// @Param        request  body      dto.LoginRequest          true  "Kredensial login"
+// @Success      200      {object}  dto.SwaggerLoginEnvelope
+// @Failure      400      {object}  dto.SwaggerErrorResponse
+// @Failure      401      {object}  dto.SwaggerErrorResponse
+// @Failure      429      {object}  dto.SwaggerErrorResponse
+// @Router       /api/v1/auth/login [post]
 func (h *AuthHandler) Login(c *gin.Context) {
 	var req dto.LoginRequest
 	if err := c.ShouldBindJSON(&req); err != nil {

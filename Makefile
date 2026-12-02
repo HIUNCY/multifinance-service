@@ -31,7 +31,7 @@ tidy: ## Tidy and verify go.mod/go.sum
 	go mod tidy
 
 swagger: ## Generate OpenAPI/Swagger specs from handler annotations
-	go tool swag init -g cmd/api/main.go -o docs/swagger --packageName swaggerdocs --parseInternal
+	go tool swag init -d cmd/api,internal/delivery/http/handler,internal/delivery/http/dto,internal/domain -g main.go -o docs/swagger --packageName swaggerdocs --parseInternal
 
 docker-up: ## Build and start Docker Compose stack (API + MySQL)
 	docker compose up --build -d
