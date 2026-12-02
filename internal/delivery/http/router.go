@@ -60,8 +60,10 @@ func NewRouter(deps RouterDeps) *gin.Engine {
 	engine := gin.New()
 	engine.HandleMethodNotAllowed = true
 
-	// Global baseline security & sanitized recovery middlewares (OWASP A05).
+	// Global observability, security & sanitized recovery middlewares (OWASP A05 & A09).
+	engine.Use(middleware.RequestID())
 	engine.Use(middleware.Recovery(deps.Logger))
+	engine.Use(middleware.AuditLog(deps.Logger))
 	if deps.Metrics != nil {
 		engine.Use(middleware.Metrics(deps.Metrics))
 	}
